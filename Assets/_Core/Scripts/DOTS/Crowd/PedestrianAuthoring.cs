@@ -1,12 +1,25 @@
 using Unity.Entities;
 using UnityEngine;
+using Unity.Mathematics;
 
 namespace SlapGame
 {
+    public struct PedestrianSeparatingObject : IComponentData
+    {
+        public Entity ObjectToSeparate;
+    }
+
+    public struct PedestrianSpawnOnDeath : IComponentData
+    {
+        public Entity PrefabToSpawn;
+    }
+
     public class PedestrianAuthoring : MonoBehaviour
     {
         public float WanderRadius = 10f;
         public float MaxHealth = 100f;
+        public GameObject seperatingObj;
+        public GameObject ObjectToSpawnOnDeath;
 
         [System.Serializable]
         public struct IdleAction
@@ -45,7 +58,6 @@ namespace SlapGame
             
             root.WanderRadius = authoring.WanderRadius;
             
-            // Bake Idle States
             var idleArray = builder.Allocate(ref root.IdleStates, authoring.IdleStates.Length);
             for (int i = 0; i < idleArray.Length; i++)
             {
@@ -57,7 +69,6 @@ namespace SlapGame
                 };
             }
 
-            // Bake Movement States
             var moveArray = builder.Allocate(ref root.MovementStates, authoring.MovementStates.Length);
             for (int i = 0; i < moveArray.Length; i++)
             {
@@ -87,6 +98,20 @@ namespace SlapGame
             
             AddComponent(entity, new Health { Current = authoring.MaxHealth, Max = authoring.MaxHealth });
             AddBuffer<PedestrianPathPoint>(entity);
+            if (authoring.seperatingObj != null)
+            {
+                AddComponent(entity, new PedestrianSeparatingObject
+                {
+                    ObjectToSeparate = GetEntity(authoring.seperatingObj, TransformUsageFlags.Dynamic)
+                });
+            }
+            if (authoring.ObjectToSpawnOnDeath != null)
+            {
+                AddComponent(entity, new PedestrianSpawnOnDeath
+                {
+                    PrefabToSpawn = GetEntity(authoring.ObjectToSpawnOnDeath, TransformUsageFlags.Dynamic)
+                });
+            }
         }
     }
 }
