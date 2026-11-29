@@ -1,6 +1,27 @@
-<Solution>
+﻿<Solution>
+  <Project Path="Unity.Entities.Graphics.csproj" />
+  <Project Path="Unity.Collections.csproj" />
+  <Project Path="Zenject.csproj" />
+  <Project Path="Zenject-IntegrationTests-Editor.csproj" />
+  <Project Path="RukhankaSamples.csproj" />
+  <Project Path="Rukhanka.Runtime.csproj" />
+  <Project Path="Zenject-ReflectionBaking-Editor.csproj" />
+  <Project Path="Unity.Entities.csproj" />
   <Project Path="Polyperfect.People.csproj" />
+  <Project Path="Zenject-UnitTests-Editor.csproj" />
+  <Project Path="Rukhanka.Editor.csproj" />
+  <Project Path="Zenject-Editor.csproj" />
+  <Project Path="Zenject-IntegrationTests.csproj" />
+  <Project Path="Rukhanka.Toolbox.csproj" />
+  <Project Path="Unity.Entities.Hybrid.csproj" />
+  <Project Path="Rukhanka.Hybrid.csproj" />
+  <Project Path="Tayx.Graphy.csproj" />
+  <Project Path="Rukhanka.Tests.csproj" />
   <Project Path="Assembly-CSharp.csproj" />
   <Project Path="Polyperfect.Common.csproj" />
+  <Project Path="Zenject-TestFramework.csproj" />
   <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="Zenject-PoolMonitor-Editor.csproj" />
+  <Project Path="Rukhanka.DebugDrawer.csproj" />
+  <Project Path="Tayx.Graphy.Editor.csproj" />
 </Solution>

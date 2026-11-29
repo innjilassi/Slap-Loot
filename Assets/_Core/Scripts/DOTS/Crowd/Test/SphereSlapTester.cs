@@ -109,7 +109,24 @@ namespace SlapGame
                     {
                         if (!entityManager.HasComponent<DamageRequest>(hitEntity))
                         {
-                            float3 hitDir = math.normalize(entityPos - (float3)transform.position);
+                            // --- NEW SAFE DIRECTION LOGIC ---
+                            float3 positionDiff = entityPos - hit.Position;
+                            float3 hitDir;
+
+                            // Check if the difference is large enough to normalize
+                            if (math.lengthsq(positionDiff) > 0.01f)
+                            {
+                                hitDir = math.normalize(positionDiff);
+                            }
+                            else
+                            {
+                                // If the hit point is exactly on the entity, 
+                                // use the player's forward direction as a fallback.
+                                hitDir = math.normalize(transform.forward);
+                            }
+
+                            // Optional: Add an upward pop so they fly up and back
+                            hitDir = math.normalize(hitDir + new float3(0, 0.2f, 0));
 
                             entityManager.AddComponentData(hitEntity, new DamageRequest
                             {

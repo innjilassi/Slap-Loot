@@ -82,5 +82,8 @@ namespace SlapGame
     {
         public float TimeLeft;
     }
-
+    public struct PedestrianReward : IComponentData
+    {
+        public Entity RewardPrefab;
+    }
 }
