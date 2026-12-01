@@ -13,6 +13,9 @@ namespace SlapGame
     public struct PedestrianConfigBlob
     {
         public float WanderRadius;
+        public float ActivitySearchChance;
+        public float MinActivityCooldown;
+        public float MaxActivityCooldown;
         public BlobArray<IdleStateData> IdleStates;
         public BlobArray<MovementStateData> MovementStates;
     }
@@ -40,11 +43,11 @@ namespace SlapGame
         public float StateTimer;
         public bool IsMoving;
         public bool NeedsNewPath;
-        
-        // Current Animation & Movement Data
         public int CurrentAnimationID; 
         public float CurrentMoveSpeed;
         public float CurrentTurnSpeed;
+
+        public float ForcedWalkTimer;
     }
 
     public struct PedestrianPathPoint : IBufferElementData

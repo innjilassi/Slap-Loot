@@ -106,4 +106,8 @@ public class SlapperController : MonoBehaviour
     {
         return input.IsSlapping;
     }
+    public bool GetIsVacuuming()
+    {
+        return input.IsVacuuming;
+    }
 }

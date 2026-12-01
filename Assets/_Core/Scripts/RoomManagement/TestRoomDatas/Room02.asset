@@ -17,4 +17,4 @@ MonoBehaviour:
   PedestrianConfigs:
   - PrefabID: 1
     MaxCount: 10
-  IsUnlockedByDefault: 0
+  IsUnlockedByDefault: 1

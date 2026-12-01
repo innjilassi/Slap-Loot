@@ -20,6 +20,32 @@ namespace SlapGame
             foreach (var (ragdollTag, damage, entity) in 
                      SystemAPI.Query<RefRO<RagdollTag>, RefRO<DamageRequest>>().WithEntityAccess())
             {
+                // --- NEW: CLEAR THE INTERACTABLE RESERVATION ---
+                if (state.EntityManager.HasComponent<PedestrianActivityState>(entity))
+                {
+                    var activity = state.EntityManager.GetComponentData<PedestrianActivityState>(entity);
+                    
+                    if (activity.TargetInteractable != Entity.Null && 
+                        state.EntityManager.HasComponent<Interactable>(activity.TargetInteractable))
+                    {
+                        var inter = state.EntityManager.GetComponentData<Interactable>(activity.TargetInteractable);
+                        
+                        // Only free it if WE were the ones who reserved it
+                        if (inter.ReservedBy == entity)
+                        {
+                            inter.IsOccupied = false;
+                            inter.ReservedBy = Entity.Null;
+                            ecb.SetComponent(activity.TargetInteractable, inter);
+                        }
+                    }
+                    
+                    // Reset their activity state so they don't hold onto the reference
+                    activity.Phase = ActivityPhase.None;
+                    activity.TargetInteractable = Entity.Null;
+                    ecb.SetComponent(entity, activity);
+                }
+                // ------------------------------------------------
+
                 if (SystemAPI.HasComponent<PedestrianSeparatingObject>(entity))
                 {
                     var separationData = SystemAPI.GetComponent<PedestrianSeparatingObject>(entity);
@@ -80,7 +106,6 @@ namespace SlapGame
             ecb.Dispose();
         }
 
-        // --- THE FIX: Recursively destroy children ---
         private void DestroyEntityRecursive(ref SystemState state, EntityCommandBuffer ecb, Entity entity)
         {
             if (state.EntityManager.HasBuffer<Child>(entity))

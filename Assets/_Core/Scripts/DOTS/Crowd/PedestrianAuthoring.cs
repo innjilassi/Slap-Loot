@@ -4,6 +4,7 @@ using Unity.Mathematics;
 
 namespace SlapGame
 {
+    // Assuming these are defined in another file, but added here for context
     public struct PedestrianSeparatingObject : IComponentData
     {
         public Entity ObjectToSeparate;
@@ -20,6 +21,11 @@ namespace SlapGame
         public float MaxHealth = 100f;
         public GameObject seperatingObj;
         public GameObject ObjectToSpawnOnDeath;
+
+        [Header("Activity Settings")]
+        [Range(0f, 1f)] public float ActivitySearchChance = 0.05f; 
+        public float MinActivityCooldown = 10f;
+        public float MaxActivityCooldown = 20f;
 
         [System.Serializable]
         public struct IdleAction
@@ -57,6 +63,11 @@ namespace SlapGame
             ref var root = ref builder.ConstructRoot<PedestrianConfigBlob>();
             
             root.WanderRadius = authoring.WanderRadius;
+            
+            // UPDATE: Bake the new activity settings
+            root.ActivitySearchChance = authoring.ActivitySearchChance;
+            root.MinActivityCooldown = authoring.MinActivityCooldown;
+            root.MaxActivityCooldown = authoring.MaxActivityCooldown;
             
             var idleArray = builder.Allocate(ref root.IdleStates, authoring.IdleStates.Length);
             for (int i = 0; i < idleArray.Length; i++)
@@ -98,6 +109,7 @@ namespace SlapGame
             
             AddComponent(entity, new Health { Current = authoring.MaxHealth, Max = authoring.MaxHealth });
             AddBuffer<PedestrianPathPoint>(entity);
+            
             if (authoring.seperatingObj != null)
             {
                 AddComponent(entity, new PedestrianSeparatingObject
@@ -112,6 +124,8 @@ namespace SlapGame
                     PrefabToSpawn = GetEntity(authoring.ObjectToSpawnOnDeath, TransformUsageFlags.Dynamic)
                 });
             }
+
+            AddComponent(entity, new PedestrianActivityState { Phase = ActivityPhase.None });
         }
     }
 }

@@ -1,63 +1,84 @@
-using Unity.Burst;
 using Unity.Entities;
 using Unity.Mathematics;
+using UnityEngine.AI; 
+using UnityEngine;
 
 namespace SlapGame
 {
-    [BurstCompile]
+    // We removed [BurstCompile] because we use NavMesh.SamplePosition
     public partial struct PedestrianWanderSystem : ISystem
     {
-        [BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
             float dt = SystemAPI.Time.DeltaTime;
-            // Creates a pseudo-random number generator based on time
-            var rng = new Random((uint)(SystemAPI.Time.ElapsedTime * 1000) + 1);
+            
+            // FIX: Explicitly use Unity.Mathematics.Random
+            var rng = new Unity.Mathematics.Random((uint)(SystemAPI.Time.ElapsedTime * 1000) + 1);
 
-            foreach (var (pedState, config, pathBuffer) in
+            foreach (var (pedState, activity, config, pathBuffer) in
                      SystemAPI.Query<RefRW<PedestrianState>, 
+                                     RefRO<PedestrianActivityState>,
                                      RefRO<PedestrianConfig>, 
                                      DynamicBuffer<PedestrianPathPoint>>().WithNone<RagdollTag>())
             {
+                if (activity.ValueRO.Phase != ActivityPhase.None) continue; 
+
+                if (pedState.ValueRO.ForcedWalkTimer > 0f)
+                    pedState.ValueRW.ForcedWalkTimer -= dt;
+
                 ref var cfg = ref config.ValueRO.Value.Value;
 
                 if (pedState.ValueRO.IsMoving)
                 {
-                    // Wait for NavMesh to give us a path
                     if (pedState.ValueRO.NeedsNewPath) continue; 
                     
-                    // If path is empty, we reached our destination
-                    if (pathBuffer.Length == 0)
+                    if (pathBuffer.Length == 0 && pedState.ValueRO.ForcedWalkTimer <= 0f)
                     {
                         pedState.ValueRW.IsMoving = false;
                         PickNewIdleAction(ref pedState.ValueRW, ref cfg, ref rng);
                     }
+                    else if (pathBuffer.Length == 0 && pedState.ValueRO.ForcedWalkTimer > 0f)
+                    {
+                        TryPickNewDestination(ref pedState.ValueRW, ref cfg, ref rng);
+                    }
                 }
                 else
                 {
-                    // Count down the idle timer
                     pedState.ValueRW.StateTimer -= dt;
 
                     if (pedState.ValueRO.StateTimer <= 0f)
                     {
-                        // Time to move! Pick a random point
-                        float3 randomDir = rng.NextFloat3Direction();
-                        randomDir.y = 0;
-                        randomDir = math.normalizesafe(randomDir);
-                        
-                        pedState.ValueRW.TargetPosition = pedState.ValueRO.Origin + (randomDir * rng.NextFloat(1f, cfg.WanderRadius));
-                        
-                        // Pick a random walking style (Walk, Run, Walk-Talk)
-                        PickNewMoveAction(ref pedState.ValueRW, ref cfg, ref rng);
-                        
-                        pedState.ValueRW.IsMoving = true;
-                        pedState.ValueRW.NeedsNewPath = true;
+                        TryPickNewDestination(ref pedState.ValueRW, ref cfg, ref rng);
                     }
                 }
             }
         }
 
-        private void PickNewIdleAction(ref PedestrianState pedState, ref PedestrianConfigBlob cfg, ref Random rng)
+        // FIX: Change 'Random' to 'Unity.Mathematics.Random' in the method parameters
+        private void TryPickNewDestination(ref PedestrianState pedState, ref PedestrianConfigBlob cfg, ref Unity.Mathematics.Random rng)
+        {
+            float3 randomDir = rng.NextFloat3Direction();
+            randomDir.y = 0;
+            randomDir = math.normalizesafe(randomDir);
+            
+            float3 potentialTarget = pedState.Origin + (randomDir * rng.NextFloat(1f, cfg.WanderRadius));
+
+            if (NavMesh.SamplePosition(potentialTarget, out NavMeshHit hit, 5.0f, NavMesh.AllAreas))
+            {
+                pedState.TargetPosition = hit.position;
+                PickNewMoveAction(ref pedState, ref cfg, ref rng);
+                
+                pedState.IsMoving = true;
+                pedState.NeedsNewPath = true;
+            }
+            else
+            {
+                pedState.StateTimer = 0.2f; 
+            }
+        }
+
+        // FIX: Change 'Random' to 'Unity.Mathematics.Random' in the method parameters
+        private void PickNewIdleAction(ref PedestrianState pedState, ref PedestrianConfigBlob cfg, ref Unity.Mathematics.Random rng)
         {
             if (cfg.IdleStates.Length == 0) return;
             
@@ -68,7 +89,8 @@ namespace SlapGame
             pedState.StateTimer = rng.NextFloat(action.MinTime, action.MaxTime);
         }
 
-        private void PickNewMoveAction(ref PedestrianState pedState, ref PedestrianConfigBlob cfg, ref Random rng)
+        // FIX: Change 'Random' to 'Unity.Mathematics.Random' in the method parameters
+        private void PickNewMoveAction(ref PedestrianState pedState, ref PedestrianConfigBlob cfg, ref Unity.Mathematics.Random rng)
         {
             if (cfg.MovementStates.Length == 0) return;
 
