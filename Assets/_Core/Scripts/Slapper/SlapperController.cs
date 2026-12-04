@@ -1,6 +1,6 @@
 using UnityEngine;
 using Unity.Cinemachine;
-using SlapGame; // Required for Cinemachine 3
+using SlapGame; 
 
 [RequireComponent(typeof(CharacterController))]
 public class SlapperController : MonoBehaviour
@@ -8,8 +8,10 @@ public class SlapperController : MonoBehaviour
     [Header("Refs")]
     [SerializeField] private SlapperInput input;
     [SerializeField] private SlapperAnimationHandler animHandler;
-    [SerializeField] private CinemachineCamera cinemachineCam; // Drag your CM Camera here
+    [SerializeField] private CinemachineCamera cinemachineCam; 
     public bool rSlap;
+
+    private readonly string vacuumBoolParam = "IsVacumming";
 
     [Header("Movement")]
     [SerializeField] private float walkSpeed = 4f;
@@ -24,8 +26,6 @@ public class SlapperController : MonoBehaviour
     
     public StateMachine StateMachine { get; private set; }
     private float _verticalVelocity;
-
-    
 
     private void Awake()
     {
@@ -44,12 +44,25 @@ public class SlapperController : MonoBehaviour
     {
         StateMachine.Tick(Time.deltaTime);
         ApplyGravity();
+
+        // --- ANIMATOR SYNC ---
+        UpdateAnimatorParameters();
     }
+
+    private void UpdateAnimatorParameters()
+    {
+        if (animHandler == null) return;
+
+        // Drive the Vacuum boolean based on the input system
+        animHandler.SetBool(vacuumBoolParam, input.IsVacuuming);
+    }
+
     public void Slap(SlapSide slapSide)
     {
         if(slapSide == SlapSide.Left) animHandler.SetTrigger("LSlap");
         else animHandler.SetTrigger("RSlap");
     }
+
     private void ApplyGravity()
     {
         if (Controller.isGrounded && _verticalVelocity < 0f)

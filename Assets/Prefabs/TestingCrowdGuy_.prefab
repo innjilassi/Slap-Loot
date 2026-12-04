@@ -2356,10 +2356,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Rukhanka.Hybrid::Rukhanka.Hybrid.RigDefinitionAuthoring
   rigConfigSource: 0
-  avatar: {fileID: 0}
+  avatar: {fileID: 9000000, guid: a03699b59887dda42a00e66a94a270ae, type: 3}
   avatarOptimizationMask: {fileID: 0}
   applyRootMotion: 0
-  animationCulling: 0
+  animationCulling: 1
   boneEntityStrippingMode: 0
   rootMotionMode: 0
   boneStrippingMask: {fileID: 0}
@@ -2378,10 +2378,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 516e8d3b0d7121940a78c7b19a281ebc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SlapGame.PedestrianAuthoring
-  WanderRadius: 2
+  WanderRadius: 1.5
   MaxHealth: 100
-  seperatingObj: {fileID: 2211410398688346860}
-  ObjectToSpawnOnDeath: {fileID: 0}
+  ObjectsToDisable:
+  - {fileID: 3718330856499933629}
+  - {fileID: 4568202877815589710}
+  PrefabToSpawnOnDeath: {fileID: 2320022088094458082, guid: 39a6684b83cb94a418f9b3f90a026949, type: 3}
   ActivitySearchChance: 0.05
   MinActivityCooldown: 10
   MaxActivityCooldown: 20

@@ -22,4 +22,8 @@ public class SlapperAnimationHandler : MonoBehaviour
     {
         animator.SetTrigger(trigger);
     }
+    public void SetBool(string param, bool value)
+    {
+        animator.SetBool(param, value);
+    }
 }

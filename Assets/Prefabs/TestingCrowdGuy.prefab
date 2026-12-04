@@ -1799,10 +1799,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 516e8d3b0d7121940a78c7b19a281ebc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SlapGame.PedestrianAuthoring
-  WanderRadius: 2
+  WanderRadius: 1.5
   MaxHealth: 100
-  seperatingObj: {fileID: 1057845849003609096}
-  ObjectToSpawnOnDeath: {fileID: 8159959669433829623, guid: 6dd63a02949d07742a2124629532f538, type: 3}
+  ObjectsToDisable:
+  - {fileID: 5069395088764100369}
+  - {fileID: 8352093639614367228}
+  PrefabToSpawnOnDeath: {fileID: 2320022088094458082, guid: 39a6684b83cb94a418f9b3f90a026949, type: 3}
   ActivitySearchChance: 0.05
   MinActivityCooldown: 10
   MaxActivityCooldown: 20

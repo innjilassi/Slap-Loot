@@ -26,13 +26,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 451197123012861685}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.45466986, y: -0, z: -0, w: 0.8906601}
-  m_LocalPosition: {x: 0, y: 0.11547996, z: -0.4350014}
+  m_LocalRotation: {x: -0.39300352, y: -0, z: -0, w: 0.919537}
+  m_LocalPosition: {x: -0.018, y: 0.11547996, z: -0.4350014}
   m_LocalScale: {x: 0.093752, y: 0.5909441, z: 0.093752004}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2660273806684182875}
-  m_LocalEulerAnglesHint: {x: -54.087, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: -46.283, y: 0, z: 0}
 --- !u!33 &3925465361564141182
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -66,7 +66,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: 5855008f7e9f9d64cbbef8f000fff2ce, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -262,7 +262,6 @@ GameObject:
   - component: {fileID: 5668529846537834691}
   - component: {fileID: 3753608129023483645}
   - component: {fileID: 3425310664058890396}
-  - component: {fileID: 3421399692867183232}
   m_Layer: 0
   m_Name: Cube
   m_TagString: Untagged
@@ -318,7 +317,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -876546973899608171, guid: 9a04d2f9faf6a1e46b1f185bc64f118f, type: 3}
+  - {fileID: 2100000, guid: 9bc97c75b41287e40a8af8b6fdf76dd3, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -342,27 +341,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &3421399692867183232
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1225842717177378652}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1402010537636857596
 GameObject:
   m_ObjectHideFlags: 0
@@ -810,7 +788,7 @@ Transform:
   m_GameObject: {fileID: 6065689038776257603}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.6444444, y: 0.3666666, z: 1.7555577}
+  m_LocalPosition: {x: 0.27, y: 0.3666666, z: 1.05}
   m_LocalScale: {x: 1.1111112, y: 1.1111112, z: 1.1111112}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1128,6 +1106,7 @@ MonoBehaviour:
   animHandler: {fileID: 143263087968018445}
   cinemachineCam: {fileID: 8121438833887005387}
   rSlap: 0
+  vacuumBoolParam: IsVacumming
   walkSpeed: 12
   turnSpeed: 720
   gravity: -20

@@ -16,7 +16,7 @@ MonoBehaviour:
   RoomId: 0
   PedestrianConfigs:
   - PrefabID: 0
-    MaxCount: 4
+    MaxCount: 2
   - PrefabID: 1
-    MaxCount: 4
+    MaxCount: 2
   IsUnlockedByDefault: 1

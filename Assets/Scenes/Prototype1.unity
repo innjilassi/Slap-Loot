@@ -27708,7 +27708,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SlapGame.RoomController
   RoomInfo: {fileID: 11400000, guid: ca73b81bf0939304397c2ba5ce1e0146, type: 2}
-  DoorLink: {fileID: 1681434746}
+  DoorLink: {fileID: 1382374724}
   SpawnZone: {fileID: 1540390577}
 --- !u!1001 &548256837
 PrefabInstance:
@@ -65094,7 +65094,7 @@ BoxCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 0
+  m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
@@ -79385,7 +79385,7 @@ BoxCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 0
+  m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
@@ -80042,7 +80042,7 @@ MonoBehaviour:
   m_EndPoint: {x: 0, y: 0, z: 2.5}
   m_StartTransform: {fileID: 0}
   m_EndTransform: {fileID: 0}
-  m_Activated: 0
+  m_Activated: 1
   m_Width: 1.08
   m_CostModifier: 1
   m_IsOverridingCost: 0
@@ -80066,7 +80066,7 @@ BoxCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 0
+  m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}

@@ -20,6 +20,11 @@ namespace SlapGame
             {
                 RoomManager.Instance.SubscribeToRoomUnlocks(HandleRoomUnlocked);
             }
+            if(DoorLink != null && DoorLink.TryGetComponent(out Collider doorCollider))
+            {
+                doorCollider.enabled = false;
+            }
+
         }
 
         private void OnDestroy()
