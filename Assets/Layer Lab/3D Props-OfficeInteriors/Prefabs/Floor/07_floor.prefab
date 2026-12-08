@@ -11,8 +11,8 @@ GameObject:
   - component: {fileID: 4718488623433296}
   - component: {fileID: 33362400156090952}
   - component: {fileID: 23388856843415224}
-  - component: {fileID: 64217179475204784}
-  m_Layer: 0
+  - component: {fileID: 7455812892031315271}
+  m_Layer: 6
   m_Name: 07_floor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29,8 +29,8 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_LocalScale: {x: 50.189, y: 50.189, z: 50.189}
+  m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -59,10 +59,15 @@ MeshRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c857c0001ac7afa428325df23b40c0d3, type: 2}
+  - {fileID: 2100000, guid: 9791f44242d7f0944892fda9aeeedee3, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -80,12 +85,14 @@ MeshRenderer:
   m_AutoUVMaxDistance: 0.1
   m_AutoUVMaxAngle: 143
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!64 &64217179475204784
-MeshCollider:
+--- !u!65 &7455812892031315271
+BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -102,7 +109,6 @@ MeshCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300004, guid: 249142388d104f5439711fd5da1eadac, type: 3}
+  serializedVersion: 3
+  m_Size: {x: 1.2821414, y: 0.00000020888731, z: 1.2821414}
+  m_Center: {x: 0, y: 0, z: 0}

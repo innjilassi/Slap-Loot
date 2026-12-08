@@ -89,10 +89,16 @@ namespace SlapGame
                 {
                     currentFrameHits.Add(hitEntity);
 
-                    // --- OPTIONAL DIRECTIONAL CHECK ---
-                    float3 entityPos = entityManager.GetComponentData<LocalTransform>(hitEntity).Position;
+                    // --- Use WORLD-space entity position (safe if parented) ---
+                    float3 entityPos;
+                    if (entityManager.HasComponent<LocalToWorld>(hitEntity))
+                        entityPos = entityManager.GetComponentData<LocalToWorld>(hitEntity).Position;
+                    else
+                        entityPos = entityManager.GetComponentData<LocalTransform>(hitEntity).Position;
+
                     float3 toTarget = math.normalize(entityPos - (float3)transform.position);
 
+                    // --- OPTIONAL DIRECTIONAL CHECK ---
                     if (SlapAngle < 180f)
                     {
                         float dot = math.dot(transform.forward, toTarget);
@@ -109,30 +115,31 @@ namespace SlapGame
                     {
                         if (!entityManager.HasComponent<DamageRequest>(hitEntity))
                         {
-                            // --- NEW SAFE DIRECTION LOGIC ---
+                            // --- SAFE WORLD-SPACE DIRECTION LOGIC ---
+                            // hit.Position is world-space; entityPos is world-space.
+                            // Result points from the impact surface toward the entity center,
+                            // i.e. "push the body away from where we struck it".
                             float3 positionDiff = entityPos - hit.Position;
                             float3 hitDir;
 
-                            // Check if the difference is large enough to normalize
                             if (math.lengthsq(positionDiff) > 0.01f)
                             {
                                 hitDir = math.normalize(positionDiff);
                             }
                             else
                             {
-                                // If the hit point is exactly on the entity, 
-                                // use the player's forward direction as a fallback.
+                                // Degenerate case: fall back to slapper's forward.
                                 hitDir = math.normalize(transform.forward);
                             }
 
-                            // Optional: Add an upward pop so they fly up and back
+                            // Add an upward pop so they fly up and back.
                             hitDir = math.normalize(hitDir + new float3(0, 0.2f, 0));
 
                             entityManager.AddComponentData(hitEntity, new DamageRequest
                             {
                                 Amount = SlapDamage,
-                                HitPosition = hit.Position,
-                                HitDirection = hitDir,
+                                HitPosition = hit.Position,   // world-space
+                                HitDirection = hitDir,        // world-space
                                 Force = SlapForce
                             });
 

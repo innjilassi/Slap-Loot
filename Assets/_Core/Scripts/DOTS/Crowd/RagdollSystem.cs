@@ -177,15 +177,10 @@ namespace SlapGame
                 }
 
                 var velocity = state.EntityManager.GetComponentData<PhysicsVelocity>(currentEntity);
-                var boneTransform = state.EntityManager.GetComponentData<LocalTransform>(currentEntity);
 
-                float3 boneDir = boneTransform.Position - damage.HitPosition;
-                float3 forceDir;
-
-                if (math.lengthsq(boneDir) > 0.01f)
-                    forceDir = math.normalize(boneDir);
-                else
-                    forceDir = damage.HitDirection;
+                // --- ONLY CHANGE: use world-space direction from the tester ---
+                float3 forceDir = damage.HitDirection;
+                // -----------------------------------------------------------------
 
                 float massScale = math.max(1f, mass.InverseMass);
                 velocity.Linear += (forceDir * damage.Force) / massScale;

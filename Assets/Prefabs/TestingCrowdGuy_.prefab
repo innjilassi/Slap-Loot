@@ -2384,7 +2384,7 @@ MonoBehaviour:
   - {fileID: 3718330856499933629}
   - {fileID: 4568202877815589710}
   PrefabToSpawnOnDeath: {fileID: 2320022088094458082, guid: 39a6684b83cb94a418f9b3f90a026949, type: 3}
-  ActivitySearchChance: 0.05
+  ActivitySearchChance: 0.01
   MinActivityCooldown: 10
   MaxActivityCooldown: 20
   IdleStates:

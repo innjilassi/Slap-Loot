@@ -2,14 +2,16 @@ using UnityEngine;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine.SceneManagement;
+using System.Collections.Generic;
 
 namespace SlapGame.EditorTools
 {
     public class EnvironmentColliderReplicator : EditorWindow
     {
-        public GameObject OriginalEnvironment;
-        public GameObject ReplicatedEnvironment;
+        public GameObject OriginalEnvironment;   // Scene side (has meshes)
+        public GameObject ReplicatedEnvironment; // SubScene side (has colliders)
         public LayerMask TargetLayer;
+        public bool CreateMissingSceneNodes = true;
 
         [MenuItem("Tools/SlapGame/Replicate Environment Colliders")]
         public static void ShowWindow()
@@ -19,84 +21,125 @@ namespace SlapGame.EditorTools
 
         private void OnGUI()
         {
-            GUILayout.Label("Environment to DOTS Collider Proxy", EditorStyles.boldLabel);
+            GUILayout.Label("Environment ↔ DOTS Collider Proxy", EditorStyles.boldLabel);
             EditorGUILayout.Space();
 
-            OriginalEnvironment = (GameObject)EditorGUILayout.ObjectField("Original Environment", OriginalEnvironment, typeof(GameObject), true);
-            ReplicatedEnvironment = (GameObject)EditorGUILayout.ObjectField("Replicated (SubScene)", ReplicatedEnvironment, typeof(GameObject), true);
-            
+            OriginalEnvironment = (GameObject)EditorGUILayout.ObjectField(
+                "Original Environment (Scene)", OriginalEnvironment, typeof(GameObject), true);
+            ReplicatedEnvironment = (GameObject)EditorGUILayout.ObjectField(
+                "Replicated (SubScene)", ReplicatedEnvironment, typeof(GameObject), true);
             TargetLayer = EditorGUILayout.LayerField("Target Layer", TargetLayer);
+            CreateMissingSceneNodes = EditorGUILayout.Toggle(
+                "Create Missing Scene Nodes", CreateMissingSceneNodes);
 
             EditorGUILayout.Space();
-            if (GUILayout.Button("Create New Replica", GUILayout.Height(30)))
+
+            EditorGUILayout.LabelField("Scene → SubScene", EditorStyles.boldLabel);
+            if (GUILayout.Button("Create New Replica", GUILayout.Height(26)))
             {
-                if (OriginalEnvironment == null) return;
-                CreateNewReplica();
+                if (OriginalEnvironment != null) CreateNewReplica();
+            }
+            if (GUILayout.Button("Update Existing Replica", GUILayout.Height(26)))
+            {
+                if (OriginalEnvironment != null && ReplicatedEnvironment != null) UpdateExistingReplica();
             }
 
-            if (GUILayout.Button("Update Existing Replica", GUILayout.Height(30)))
+            EditorGUILayout.Space();
+
+            EditorGUILayout.LabelField("SubScene → Scene", EditorStyles.boldLabel);
+            if (GUILayout.Button("Create New Colliders on Scene Side", GUILayout.Height(26)))
             {
-                if (OriginalEnvironment == null || ReplicatedEnvironment == null) return;
-                UpdateExistingReplica();
+                if (OriginalEnvironment != null && ReplicatedEnvironment != null) CreateNewCollidersOnScene();
             }
+            if (GUILayout.Button("Update Existing Colliders on Scene Side", GUILayout.Height(26)))
+            {
+                if (OriginalEnvironment != null && ReplicatedEnvironment != null) ApplyCollidersBack();
+            }
+
+            EditorGUILayout.Space();
+
+            EditorGUILayout.LabelField("Diagnostics", EditorStyles.boldLabel);
+            if (GUILayout.Button("Dump Both Hierarchies to Console", GUILayout.Height(24)))
+            {
+                if (OriginalEnvironment != null && ReplicatedEnvironment != null)
+                {
+                    DumpHierarchy(ReplicatedEnvironment.transform, "PROXY");
+                    DumpHierarchy(OriginalEnvironment.transform, "SCENE");
+                }
+            }
+
+            EditorGUILayout.Space();
+            EditorGUILayout.HelpBox(
+                "Scene → SubScene: builds collider proxy from meshes.\n" +
+                "SubScene → Scene: transfers collider settings back onto the original meshes.\n" +
+                "\n" +
+                "Create = non-destructive (skips nodes that already have a collider).\n" +
+                "Update = authoritative (removes existing colliders, then re-adds from source).\n" +
+                "\n" +
+                "When 'Create Missing Scene Nodes' is on, any proxy node with no scene " +
+                "counterpart gets an empty GameObject created at the correct parent path.",
+                MessageType.Info);
         }
+
+        // ====================================================================
+        // Scene -> SubScene
+        // ====================================================================
 
         private void CreateNewReplica()
         {
             GameObject replicatedRoot = new GameObject(OriginalEnvironment.name + "_Colliders");
             Undo.RegisterCreatedObjectUndo(replicatedRoot, "Create Collision Proxy");
-            
-            // Match root transform
-            replicatedRoot.transform.position = OriginalEnvironment.transform.position;
-            replicatedRoot.transform.rotation = OriginalEnvironment.transform.rotation;
-            replicatedRoot.transform.localScale = OriginalEnvironment.transform.localScale;
+
+            MatchTransform(OriginalEnvironment.transform, replicatedRoot.transform);
             replicatedRoot.layer = TargetLayer;
 
-            // Replicate children
             CopyHierarchy(OriginalEnvironment.transform, replicatedRoot.transform);
 
             ReplicatedEnvironment = replicatedRoot;
             Selection.activeGameObject = replicatedRoot;
 
-            Debug.Log($"[Replicator] Created new collision proxy. Drag it into your SubScene, then assign it to the Replicated field.");
+            Debug.Log("[Replicator] Created new collision proxy. Drag it into your SubScene, then assign it to the Replicated field.");
         }
 
         private void UpdateExistingReplica()
         {
-            // 1. Clear existing children
             for (int i = ReplicatedEnvironment.transform.childCount - 1; i >= 0; i--)
-            {
                 DestroyImmediate(ReplicatedEnvironment.transform.GetChild(i).gameObject);
-            }
 
-            // 2. Match root transform
-            ReplicatedEnvironment.transform.position = OriginalEnvironment.transform.position;
-            ReplicatedEnvironment.transform.rotation = OriginalEnvironment.transform.rotation;
-            ReplicatedEnvironment.transform.localScale = OriginalEnvironment.transform.localScale;
+            foreach (var c in ReplicatedEnvironment.GetComponents<Collider>())
+                DestroyImmediate(c);
+
+            MatchTransform(OriginalEnvironment.transform, ReplicatedEnvironment.transform);
             ReplicatedEnvironment.layer = TargetLayer;
 
-            // 3. Rebuild hierarchy
             CopyHierarchy(OriginalEnvironment.transform, ReplicatedEnvironment.transform);
 
             EditorSceneManager.MarkSceneDirty(ReplicatedEnvironment.scene);
             Debug.Log($"[Replicator] Updated collision proxy: {ReplicatedEnvironment.name}");
         }
 
+        private void MatchTransform(Transform src, Transform dst)
+        {
+            dst.position = src.position;
+            dst.rotation = src.rotation;
+            dst.localScale = src.localScale;
+        }
+
         private void CopyHierarchy(Transform source, Transform destination)
         {
+            SetupColliders(source.gameObject, destination.gameObject);
+
             for (int i = 0; i < source.childCount; i++)
             {
                 Transform childSource = source.GetChild(i);
-                
+
                 GameObject childDest = new GameObject(childSource.name);
                 childDest.layer = TargetLayer;
                 childDest.transform.SetParent(destination, false);
-                
+
                 childDest.transform.localPosition = childSource.localPosition;
                 childDest.transform.localRotation = childSource.localRotation;
                 childDest.transform.localScale = childSource.localScale;
-
-                SetupColliders(childSource.gameObject, childDest);
 
                 CopyHierarchy(childSource, childDest.transform);
             }
@@ -109,50 +152,10 @@ namespace SlapGame.EditorTools
             if (sourceColliders.Length > 0)
             {
                 foreach (var col in sourceColliders)
-                {
-                    // Copy BoxCollider
-                    if (col is BoxCollider box)
-                    {
-                        var newBox = destination.AddComponent<BoxCollider>();
-                        newBox.center = box.center;
-                        newBox.size = box.size;
-                        newBox.isTrigger = box.isTrigger; // Mimic Trigger
-                        newBox.sharedMaterial = box.sharedMaterial; // Mimic Physics Material
-                    }
-                    // Copy SphereCollider
-                    else if (col is SphereCollider sphere)
-                    {
-                        var newSphere = destination.AddComponent<SphereCollider>();
-                        newSphere.center = sphere.center;
-                        newSphere.radius = sphere.radius;
-                        newSphere.isTrigger = sphere.isTrigger;
-                        newSphere.sharedMaterial = sphere.sharedMaterial;
-                    }
-                    // Copy CapsuleCollider
-                    else if (col is CapsuleCollider capsule)
-                    {
-                        var newCapsule = destination.AddComponent<CapsuleCollider>();
-                        newCapsule.center = capsule.center;
-                        newCapsule.radius = capsule.radius;
-                        newCapsule.height = capsule.height;
-                        newCapsule.direction = capsule.direction;
-                        newCapsule.isTrigger = capsule.isTrigger;
-                        newCapsule.sharedMaterial = capsule.sharedMaterial;
-                    }
-                    // Copy MeshCollider
-                    else if (col is MeshCollider meshCol)
-                    {
-                        var newMeshCol = destination.AddComponent<MeshCollider>();
-                        newMeshCol.sharedMesh = meshCol.sharedMesh;
-                        newMeshCol.convex = meshCol.convex;
-                        newMeshCol.isTrigger = meshCol.isTrigger;
-                        newMeshCol.sharedMaterial = meshCol.sharedMaterial;
-                    }
-                }
+                    CopyCollider(col, destination);
             }
             else
             {
-                // Fallback: if no collider exists, add a BoxCollider based on mesh bounds
                 MeshFilter mf = source.GetComponent<MeshFilter>();
                 if (mf != null && mf.sharedMesh != null)
                 {
@@ -162,6 +165,266 @@ namespace SlapGame.EditorTools
                     newBox.isTrigger = false;
                 }
             }
+        }
+
+        // ====================================================================
+        // SubScene -> Scene
+        // ====================================================================
+
+        private void CreateNewCollidersOnScene()
+        {
+            var claimed = new HashSet<Transform>();
+            int added = CreateRecursive(ReplicatedEnvironment.transform, OriginalEnvironment.transform, "", claimed);
+            EditorSceneManager.MarkSceneDirty(OriginalEnvironment.scene);
+            Debug.Log($"[Replicator] Added {added} collider(s) to '{OriginalEnvironment.name}'.");
+        }
+
+        private int CreateRecursive(Transform proxyNode, Transform sceneNode, string proxyPath, HashSet<Transform> claimed)
+        {
+            int added = 0;
+
+            var proxyColliders = proxyNode.GetComponents<Collider>();
+            if (proxyColliders.Length > 0 && sceneNode.GetComponents<Collider>().Length == 0)
+            {
+                foreach (var col in proxyColliders)
+                {
+                    CopyCollider(col, sceneNode.gameObject);
+                    added++;
+                }
+            }
+
+            for (int i = 0; i < proxyNode.childCount; i++)
+            {
+                Transform proxyChild = proxyNode.GetChild(i);
+                string childPath = proxyPath.Length == 0 ? proxyChild.name : proxyPath + "/" + proxyChild.name;
+                Transform sceneChild = ResolveOrCreate(proxyChild, sceneNode, i, childPath, claimed);
+
+                if (sceneChild != null)
+                    added += CreateRecursive(proxyChild, sceneChild, childPath, claimed);
+            }
+
+            return added;
+        }
+
+        private void ApplyCollidersBack()
+        {
+            var claimed = new HashSet<Transform>();
+            int updated = ApplyRecursive(ReplicatedEnvironment.transform, OriginalEnvironment.transform, "", claimed);
+            EditorSceneManager.MarkSceneDirty(OriginalEnvironment.scene);
+            Debug.Log($"[Replicator] Updated {updated} collider(s) on '{OriginalEnvironment.name}'.");
+        }
+
+        private int ApplyRecursive(Transform proxyNode, Transform sceneNode, string proxyPath, HashSet<Transform> claimed)
+        {
+            int updated = 0;
+
+            var proxyColliders = proxyNode.GetComponents<Collider>();
+            if (proxyColliders.Length > 0)
+            {
+                foreach (var c in sceneNode.GetComponents<Collider>())
+                    DestroyImmediate(c);
+
+                foreach (var col in proxyColliders)
+                {
+                    CopyCollider(col, sceneNode.gameObject);
+                    updated++;
+                }
+            }
+
+            for (int i = 0; i < proxyNode.childCount; i++)
+            {
+                Transform proxyChild = proxyNode.GetChild(i);
+                string childPath = proxyPath.Length == 0 ? proxyChild.name : proxyPath + "/" + proxyChild.name;
+                Transform sceneChild = ResolveOrCreate(proxyChild, sceneNode, i, childPath, claimed);
+
+                if (sceneChild != null)
+                    updated += ApplyRecursive(proxyChild, sceneChild, childPath, claimed);
+            }
+
+            return updated;
+        }
+
+        // ====================================================================
+        // Resolution
+        // ====================================================================
+
+        private Transform ResolveOrCreate(Transform proxyChild, Transform sceneParent, int fallbackIndex,
+                                          string childPath, HashSet<Transform> claimed)
+        {
+            // 1. Direct-parent match (exact / normalized / token-prefix / index) — skipping claimed nodes
+            Transform match = FindMatchingChild(sceneParent, proxyChild, fallbackIndex, claimed);
+            if (match != null)
+            {
+                claimed.Add(match);
+                return match;
+            }
+
+            // 2. Global path fallback (handles reparented objects) — also skipping claimed nodes
+            match = FindByPath(OriginalEnvironment.transform, childPath, claimed);
+            if (match != null)
+            {
+                claimed.Add(match);
+                Debug.Log($"[Replicator] Path-fallback matched '{childPath}' (was reparented).");
+                return match;
+            }
+
+            // 3. Create missing node (opt-in)
+            if (!CreateMissingSceneNodes)
+            {
+                Debug.Log($"[Replicator] Skipping '{proxyChild.name}' (no matching scene node at '{childPath}', creation disabled).");
+                return null;
+            }
+
+            GameObject created = new GameObject(proxyChild.name);
+            created.transform.SetParent(sceneParent, false);
+            created.transform.localPosition = proxyChild.localPosition;
+            created.transform.localRotation = proxyChild.localRotation;
+            created.transform.localScale = proxyChild.localScale;
+            created.layer = proxyChild.gameObject.layer;
+
+            Undo.RegisterCreatedObjectUndo(created, $"Create Missing Scene Node '{proxyChild.name}'");
+            EditorSceneManager.MarkSceneDirty(created.scene);
+
+            claimed.Add(created.transform);
+            Debug.Log($"[Replicator] Created missing scene node '{childPath}' under '{sceneParent.name}'.");
+            return created.transform;
+        }
+
+        /// <summary>
+        /// Resolves a proxy child to an unclaimed scene child using, in order:
+        ///   1. Exact name
+        ///   2. Normalized name (strips " (1)", " (2)")
+        ///   3. Token-prefix match (prefix must end at a separator or word boundary —
+        ///      "ReceptionSofa" ↔ "ReceptionSofa_Mesh" passes, "Urinal 1" ↔ "Urinal 2" does not)
+        ///   4. Sibling-index fallback
+        /// Already-claimed scene nodes are skipped so two proxy siblings can never map to the same scene node.
+        /// </summary>
+        private Transform FindMatchingChild(Transform parent, Transform proxyChild, int fallbackIndex, HashSet<Transform> claimed)
+        {
+            // 1. Exact name
+            for (int i = 0; i < parent.childCount; i++)
+            {
+                Transform c = parent.GetChild(i);
+                if (!claimed.Contains(c) && c.name == proxyChild.name) return c;
+            }
+
+            // 2. Normalized name
+            string normProxy = NormalizeName(proxyChild.name);
+            for (int i = 0; i < parent.childCount; i++)
+            {
+                Transform c = parent.GetChild(i);
+                if (!claimed.Contains(c) && NormalizeName(c.name) == normProxy) return c;
+            }
+
+            // 3. Token-prefix match (strict)
+            for (int i = 0; i < parent.childCount; i++)
+            {
+                Transform c = parent.GetChild(i);
+                if (claimed.Contains(c)) continue;
+                if (IsTokenPrefix(proxyChild.name, c.name) || IsTokenPrefix(c.name, proxyChild.name))
+                    return c;
+            }
+
+            // 4. Sibling index
+            if (fallbackIndex < parent.childCount)
+            {
+                Transform c = parent.GetChild(fallbackIndex);
+                if (!claimed.Contains(c)) return c;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// True if <paramref name="prefix"/> is a proper token prefix of <paramref name="full"/>.
+        /// A token prefix means the character right after the prefix is a separator
+        /// (_ - . space ( [ ) OR the prefix equals the full name.
+        /// This prevents "Urinal 1" matching "Urinal 2" (digit after prefix is not a separator).
+        /// </summary>
+        private static bool IsTokenPrefix(string prefix, string full)
+        {
+            if (prefix == full) return true;
+            if (prefix.Length >= full.Length) return false;
+            if (!full.StartsWith(prefix)) return false;
+
+            char next = full[prefix.Length];
+            return next == '_' || next == '-' || next == '.' || next == ' ' ||
+                   next == '(' || next == '[' || next == '/';
+        }
+
+        private Transform FindByPath(Transform sceneRoot, string relativePath, HashSet<Transform> claimed)
+        {
+            if (string.IsNullOrEmpty(relativePath)) return sceneRoot;
+
+            string[] parts = relativePath.Split('/');
+            Transform current = sceneRoot;
+            foreach (var part in parts)
+            {
+                Transform next = null;
+                for (int i = 0; i < current.childCount; i++)
+                {
+                    Transform c = current.GetChild(i);
+                    if (claimed.Contains(c)) continue;
+                    if (c.name == part) { next = c; break; }
+                }
+                if (next == null) return null;
+                current = next;
+            }
+            return current;
+        }
+
+        private void CopyCollider(Collider col, GameObject destination)
+        {
+            switch (col)
+            {
+                case BoxCollider box:
+                {
+                    var c = destination.AddComponent<BoxCollider>();
+                    c.center = box.center; c.size = box.size;
+                    c.isTrigger = box.isTrigger; c.sharedMaterial = box.sharedMaterial;
+                    break;
+                }
+                case SphereCollider sphere:
+                {
+                    var c = destination.AddComponent<SphereCollider>();
+                    c.center = sphere.center; c.radius = sphere.radius;
+                    c.isTrigger = sphere.isTrigger; c.sharedMaterial = sphere.sharedMaterial;
+                    break;
+                }
+                case CapsuleCollider capsule:
+                {
+                    var c = destination.AddComponent<CapsuleCollider>();
+                    c.center = capsule.center; c.radius = capsule.radius; c.height = capsule.height;
+                    c.direction = capsule.direction;
+                    c.isTrigger = capsule.isTrigger; c.sharedMaterial = capsule.sharedMaterial;
+                    break;
+                }
+                case MeshCollider meshCol:
+                {
+                    var c = destination.AddComponent<MeshCollider>();
+                    c.sharedMesh = meshCol.sharedMesh; c.convex = meshCol.convex;
+                    c.isTrigger = meshCol.isTrigger; c.sharedMaterial = meshCol.sharedMaterial;
+                    break;
+                }
+                default:
+                    Debug.LogWarning($"[Replicator] Unsupported collider type: {col.GetType().Name} on '{col.name}'.");
+                    break;
+            }
+        }
+
+        private static string NormalizeName(string name)
+        {
+            int idx = name.LastIndexOf(" (", System.StringComparison.Ordinal);
+            if (idx > 0 && name.EndsWith(")"))
+                return name.Substring(0, idx);
+            return name;
+        }
+
+        private void DumpHierarchy(Transform t, string label, int depth = 0)
+        {
+            Debug.Log($"[{label}] {new string('-', depth * 2)}{t.name}  (idx {t.GetSiblingIndex()}, {t.GetComponents<Collider>().Length} colliders)");
+            for (int i = 0; i < t.childCount; i++)
+                DumpHierarchy(t.GetChild(i), label, depth + 1);
         }
     }
 }

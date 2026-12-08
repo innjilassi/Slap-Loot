@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9dde518aa55be4d4a836f528b9086491, type: 3}
+  m_Name: UpgradeProgressionData
+  m_EditorClassIdentifier: Assembly-CSharp::UpgradeProgressionSO
+  UpgradeProgression:
+  - UpgradeType: 0
+    Levels:
+    - Value: 10
+      Cost: 0
+    - Value: 12
+      Cost: 40
+    - Value: 14
+      Cost: 60
+    - Value: 16
+      Cost: 90
+  - UpgradeType: 1
+    Levels:
+    - Value: 10
+      Cost: 0
+    - Value: 12
+      Cost: 50
+    - Value: 14
+      Cost: 75
+    - Value: 16
+      Cost: 110
+  - UpgradeType: 2
+    Levels:
+    - Value: 100
+      Cost: 0
+    - Value: 120
+      Cost: 60
+    - Value: 140
+      Cost: 90
+    - Value: 160
+      Cost: 130
+  - UpgradeType: 3
+    Levels:
+    - Value: 60
+      Cost: 0
+    - Value: 70
+      Cost: 80
+    - Value: 80
+      Cost: 120
+    - Value: 90
+      Cost: 170
+  - UpgradeType: 4
+    Levels:
+    - Value: 60
+      Cost: 0
+    - Value: 70
+      Cost: 50
+    - Value: 80
+      Cost: 75
+    - Value: 90
+      Cost: 110
+  - UpgradeType: 5
+    Levels:
+    - Value: 60
+      Cost: 0
+    - Value: 70
+      Cost: 40
+    - Value: 80
+      Cost: 60
+    - Value: 90
+      Cost: 90

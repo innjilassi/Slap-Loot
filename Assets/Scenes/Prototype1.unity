@@ -12009,63 +12009,6 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 1013824719}
   m_SourcePrefab: {fileID: 100100000, guid: 47d2406c979ac644dad1344bb99ad488, type: 3}
---- !u!1001 &262534497
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 362630716960385200, guid: c62ed2b5783920f42a4c5fd7860884e0, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 14.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 362630716960385200, guid: c62ed2b5783920f42a4c5fd7860884e0, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -0.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 362630716960385200, guid: c62ed2b5783920f42a4c5fd7860884e0, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -15.1
-      objectReference: {fileID: 0}
-    - target: {fileID: 362630716960385200, guid: c62ed2b5783920f42a4c5fd7860884e0, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 362630716960385200, guid: c62ed2b5783920f42a4c5fd7860884e0, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 362630716960385200, guid: c62ed2b5783920f42a4c5fd7860884e0, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 362630716960385200, guid: c62ed2b5783920f42a4c5fd7860884e0, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 362630716960385200, guid: c62ed2b5783920f42a4c5fd7860884e0, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 362630716960385200, guid: c62ed2b5783920f42a4c5fd7860884e0, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 362630716960385200, guid: c62ed2b5783920f42a4c5fd7860884e0, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1402010537636857596, guid: c62ed2b5783920f42a4c5fd7860884e0, type: 3}
-      propertyPath: m_Name
-      value: SlapperSetup
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: c62ed2b5783920f42a4c5fd7860884e0, type: 3}
 --- !u!1 &264033281 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1800377475326770, guid: 31efa4a413befbf4c98d3f2a05d2bcd4, type: 3}
@@ -28324,8 +28267,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SlapGame.RoomController
   RoomInfo: {fileID: 11400000, guid: ca73b81bf0939304397c2ba5ce1e0146, type: 2}
-  DoorLink: {fileID: 1382374724}
   SpawnZone: {fileID: 1540390577}
+  DoorLinks: []
+  SpawnZones: []
 --- !u!1001 &548256837
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -53919,7 +53863,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Rukhanka.Runtime::Rukhanka.AnimationCullingConfig
   cullingCameras:
-  - {fileID: 2026338239}
+  - {fileID: 2452718586348438906}
   shadowCastingLights: []
   addEditorSceneCamera: 1
   urpAsset: {fileID: 0}
@@ -55858,6 +55802,33 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4863541223139472, guid: 9a3992fac7d428d448e53fccc8243b7d, type: 3}
   m_PrefabInstance: {fileID: 618937526}
   m_PrefabAsset: {fileID: 0}
+--- !u!4 &1175238998 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7613276039055650900, guid: d8c6391eca358d042b1c2e189a1f00c7, type: 3}
+  m_PrefabInstance: {fileID: 2452718586348438905}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1175238999 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5026266314848141013, guid: d8c6391eca358d042b1c2e189a1f00c7, type: 3}
+  m_PrefabInstance: {fileID: 2452718586348438905}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ff5a70d58dd54640bb46e59693a870e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SlapperController
+--- !u!114 &1175239002 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 925032695785791462, guid: d8c6391eca358d042b1c2e189a1f00c7, type: 3}
+  m_PrefabInstance: {fileID: 2452718586348438905}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19f30182d33b4aa43a5e59f401e31197, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SlapperInput
 --- !u!1001 &1176421263
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -61158,8 +61129,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SlapGame.RoomController
   RoomInfo: {fileID: 11400000, guid: 122fb4d0d74a43543b0e4a291ad6d052, type: 2}
-  DoorLink: {fileID: 1668816748}
   SpawnZone: {fileID: 449423296}
+  DoorLinks: []
+  SpawnZones: []
 --- !u!1 &1304395803
 GameObject:
   m_ObjectHideFlags: 0
@@ -98807,11 +98779,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 8ca3e2bba853ad843b7714c604cbce69, type: 3}
---- !u!20 &2026338239 stripped
-Camera:
-  m_CorrespondingSourceObject: {fileID: 5247564205182943104, guid: c62ed2b5783920f42a4c5fd7860884e0, type: 3}
-  m_PrefabInstance: {fileID: 262534497}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &2029284041
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -105202,6 +105169,88 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: cbf99954c9539e144addb38e9b043e54, type: 3}
+--- !u!1001 &2452718586348438905
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 425023823252547553, guid: d8c6391eca358d042b1c2e189a1f00c7, type: 3}
+      propertyPath: slapperController
+      value: 
+      objectReference: {fileID: 1175238999}
+    - target: {fileID: 2352794244348435289, guid: d8c6391eca358d042b1c2e189a1f00c7, type: 3}
+      propertyPath: input
+      value: 
+      objectReference: {fileID: 1175239002}
+    - target: {fileID: 3069653851971864320, guid: d8c6391eca358d042b1c2e189a1f00c7, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 15.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 3069653851971864320, guid: d8c6391eca358d042b1c2e189a1f00c7, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.49
+      objectReference: {fileID: 0}
+    - target: {fileID: 3069653851971864320, guid: d8c6391eca358d042b1c2e189a1f00c7, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -12.84
+      objectReference: {fileID: 0}
+    - target: {fileID: 3069653851971864320, guid: d8c6391eca358d042b1c2e189a1f00c7, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3069653851971864320, guid: d8c6391eca358d042b1c2e189a1f00c7, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3069653851971864320, guid: d8c6391eca358d042b1c2e189a1f00c7, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3069653851971864320, guid: d8c6391eca358d042b1c2e189a1f00c7, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3069653851971864320, guid: d8c6391eca358d042b1c2e189a1f00c7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3069653851971864320, guid: d8c6391eca358d042b1c2e189a1f00c7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3069653851971864320, guid: d8c6391eca358d042b1c2e189a1f00c7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4387977711764891980, guid: d8c6391eca358d042b1c2e189a1f00c7, type: 3}
+      propertyPath: m_Name
+      value: SlapperSetup Man Variant
+      objectReference: {fileID: 0}
+    - target: {fileID: 7323476508900019830, guid: d8c6391eca358d042b1c2e189a1f00c7, type: 3}
+      propertyPath: SlapperController
+      value: 
+      objectReference: {fileID: 1175238999}
+    - target: {fileID: 7356424427056159683, guid: d8c6391eca358d042b1c2e189a1f00c7, type: 3}
+      propertyPath: player
+      value: 
+      objectReference: {fileID: 1175238998}
+    - target: {fileID: 9189690928193513511, guid: d8c6391eca358d042b1c2e189a1f00c7, type: 3}
+      propertyPath: slapperController
+      value: 
+      objectReference: {fileID: 1175238999}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: d8c6391eca358d042b1c2e189a1f00c7, type: 3}
+--- !u!20 &2452718586348438906 stripped
+Camera:
+  m_CorrespondingSourceObject: {fileID: 7440752022231126064, guid: d8c6391eca358d042b1c2e189a1f00c7, type: 3}
+  m_PrefabInstance: {fileID: 2452718586348438905}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &3917118481802635555
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -105730,7 +105779,6 @@ SceneRoots:
   - {fileID: 1335119590}
   - {fileID: 1274931289}
   - {fileID: 166402679}
-  - {fileID: 262534497}
   - {fileID: 284952921}
   - {fileID: 61279936}
   - {fileID: 1840203518}
@@ -105755,3 +105803,4 @@ SceneRoots:
   - {fileID: 497218769}
   - {fileID: 1341038549}
   - {fileID: 172643037}
+  - {fileID: 2452718586348438905}

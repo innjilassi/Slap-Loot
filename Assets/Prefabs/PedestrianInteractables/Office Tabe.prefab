@@ -857,7 +857,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8800724584495484485}
-  - component: {fileID: -8739923844427196671}
+  - component: {fileID: 3682911112463620}
   m_Layer: 0
   m_Name: Office Tabe
   m_TagString: Untagged
@@ -883,7 +883,7 @@ Transform:
   - {fileID: 1506754585482078896}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &-8739923844427196671
+--- !u!65 &3682911112463620
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -902,8 +902,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1.8191242, y: 0.80911446, z: 1.878952}
+  m_Center: {x: 0.0043115616, y: 0.43229914, z: -0.63559914}
 --- !u!1 &2568354558052059972
 GameObject:
   m_ObjectHideFlags: 0
