@@ -17,7 +17,7 @@ namespace SlapGame
                      SystemAPI.Query<RefRW<PedestrianState>,
                                      RefRO<PedestrianActivityState>,
                                      RefRO<PedestrianConfig>,
-                                     DynamicBuffer<PedestrianPathPoint>>().WithNone<RagdollTag>())
+                                     DynamicBuffer<PedestrianPathPoint>>().WithNone<RagdollTag>().WithNone<HitReactionTag>())
             {
                 // If busy with an activity, skip
                 if (activity.ValueRO.Phase != ActivityPhase.None) continue;

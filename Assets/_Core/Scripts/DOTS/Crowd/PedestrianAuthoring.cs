@@ -52,11 +52,28 @@ namespace SlapGame
             public float TurnSpeed;
         }
 
+        [System.Serializable]
+        public struct HitReactionAnim
+        {
+            public int AnimationID;
+            public float Duration; // Cache the duration in editor
+        }
+
+        [System.Serializable]
+        public struct HitReactionAction
+        {
+            public HitDirection Direction;
+            public HitReactionAnim[] Reactions; // List of IDs + Durations
+        }
+
         [Header("Idle Actions")]
         public IdleAction[] IdleStates;
 
         [Header("Movement Actions")]
         public MoveAction[] MovementStates;
+
+        [Header("Hit Reactions (Per Direction)")]
+        public HitReactionAction[] HitReactions;
     }
 
     public class PedestrianBaker : Baker<PedestrianAuthoring>
@@ -95,6 +112,37 @@ namespace SlapGame
                     MoveSpeed = authoring.MovementStates[i].MoveSpeed,
                     TurnSpeed = authoring.MovementStates[i].TurnSpeed
                 };
+            }
+
+            // --- Bake Hit Reactions ---
+            var hitReactArray = builder.Allocate(ref root.HitReactionIDs, 6);
+            
+            // Initialize with empty arrays
+            for (int i = 0; i < 6; i++)
+            {
+                builder.Allocate(ref hitReactArray[i], 0);
+            }
+
+            if (authoring.HitReactions != null)
+            {
+                foreach (var reaction in authoring.HitReactions)
+                {
+                    int dirIndex = (int)reaction.Direction;
+                    
+                    if (reaction.Reactions != null && reaction.Reactions.Length > 0)
+                    {
+                        var animArray = builder.Allocate(ref hitReactArray[dirIndex], reaction.Reactions.Length);
+                        for (int i = 0; i < animArray.Length; i++)
+                        {
+                            // Store both ID and Duration into the blob
+                            animArray[i] = new HitReactionData
+                            {
+                                AnimationID = reaction.Reactions[i].AnimationID,
+                                Duration = reaction.Reactions[i].Duration
+                            };
+                        }
+                    }
+                }
             }
 
             var blobRef = builder.CreateBlobAssetReference<PedestrianConfigBlob>(Unity.Collections.Allocator.Persistent);

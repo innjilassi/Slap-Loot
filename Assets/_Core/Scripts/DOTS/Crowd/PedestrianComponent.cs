@@ -10,6 +10,12 @@ namespace SlapGame
         public BlobAssetReference<PedestrianConfigBlob> Value;
     }
 
+     public struct HitReactionData
+    {
+        public int AnimationID;
+        public float Duration;
+    }
+
     public struct PedestrianConfigBlob
     {
         public float WanderRadius;
@@ -18,6 +24,7 @@ namespace SlapGame
         public float MaxActivityCooldown;
         public BlobArray<IdleStateData> IdleStates;
         public BlobArray<MovementStateData> MovementStates;
+        public BlobArray<BlobArray<HitReactionData>> HitReactionIDs;
     }
 
     public struct IdleStateData
@@ -69,6 +76,7 @@ namespace SlapGame
         public float3 HitPosition;
         public float3 HitDirection;
         public float Force;
+        public HitDirection HitDirEnum;
     }
     
     // Tag to mark that this entity is now a ragdoll
@@ -78,15 +86,20 @@ namespace SlapGame
     {
         public float TimeLeft;
     }
-    public struct RespawnRequest : IComponentData { }
 
     // Timer to clean up the IK after 0.5 seconds
     public struct HitReactionTimer : IComponentData
     {
         public float TimeLeft;
     }
-    public struct PedestrianReward : IComponentData
-    {
-        public Entity RewardPrefab;
+     public struct HitReactionTag : IComponentData 
+    { 
+        public float Timer; 
+    }
+
+    // Remembers if they should ragdoll after the hit anim finishes
+    public struct PendingRagdoll : IComponentData 
+    { 
+        public bool ShouldDie; 
     }
 }

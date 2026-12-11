@@ -8,17 +8,21 @@ using System.Collections.Generic;
 
 namespace SlapGame
 {
+    public enum HitDirection
+    {
+        Forward,
+        ForwardRight,
+        BackwardRight,
+        Backward,
+        BackwardLeft,
+        ForwardLeft
+    }
+
     public class SphereSlapTester : MonoBehaviour
     {
         [Header("Box Slap Shape")]
-        [Tooltip("Full size of the box in local space (X = width/left-right, Y = height, Z = depth/forward-back).")]
         public Vector3 SlapBoxSize = new Vector3(2f, 2f, 1.5f);
-
-        [Tooltip("Offset from the slapper's position to the center of the box (local space). " +
-                 "Push Z positive to extend the box forward.")]
         public Vector3 SlapBoxOffset = new Vector3(0f, 0f, 0.75f);
-
-        [Tooltip("Rotation offset (Euler) applied to the box relative to the slapper's forward.")]
         public Vector3 SlapBoxRotation = Vector3.zero;
 
         public float SlapDamage = 100f;
@@ -28,7 +32,6 @@ namespace SlapGame
         [SerializeField] private SlapperController slapperController;
 
         [Header("Directional Slap (optional cone filter)")]
-        [Tooltip("How wide the slap cone is. 180 = disabled (full box). 90 = only in front.")]
         [Range(0f, 180f)]
         public float SlapAngle = 180f;
 
@@ -36,10 +39,17 @@ namespace SlapGame
         public LayerMask HittableLayers;
 
         private HashSet<Entity> entitiesInside = new HashSet<Entity>();
+        private bool hasHitThisSlap = false;
 
         void Update()
         {
-            if (!slapperController.GetIsSlapping()) return;
+            bool isSlapping = slapperController.GetIsSlapping();
+
+            if (!isSlapping)
+            {
+                hasHitThisSlap = false;
+                return;
+            }
 
             var world = World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated) return;
@@ -50,7 +60,6 @@ namespace SlapGame
 
             var physicsWorld = physicsWorldQuery.GetSingleton<PhysicsWorldSingleton>();
 
-            // --- Build the Box Collider ---
             var boxGeometry = new BoxGeometry
             {
                 Center = float3.zero,
@@ -68,7 +77,6 @@ namespace SlapGame
                 GroupIndex = 0
             });
 
-            // --- Build the cast input via the BlobAssetReference overload (no unsafe needed) ---
             var input = new ColliderCastInput(
                 boxCollider,
                 GetBoxCenter(),
@@ -89,57 +97,74 @@ namespace SlapGame
                 {
                     currentFrameHits.Add(hitEntity);
 
-                    // --- Use WORLD-space entity position (safe if parented) ---
                     float3 entityPos;
+                    quaternion entityRot;
+
                     if (entityManager.HasComponent<LocalToWorld>(hitEntity))
-                        entityPos = entityManager.GetComponentData<LocalToWorld>(hitEntity).Position;
+                    {
+                        var ltw = entityManager.GetComponentData<LocalToWorld>(hitEntity);
+                        entityPos = ltw.Position;
+                        entityRot = ltw.Rotation;
+                    }
                     else
-                        entityPos = entityManager.GetComponentData<LocalTransform>(hitEntity).Position;
+                    {
+                        var lt = entityManager.GetComponentData<LocalTransform>(hitEntity);
+                        entityPos = lt.Position;
+                        entityRot = lt.Rotation;
+                    }
 
-                    float3 toTarget = math.normalize(entityPos - (float3)transform.position);
+                    // --- CALCULATE DIRECTION (6 SECTORS) ---
+                    float3 slapPosition = slapperController.transform.position;
+                    float3 direction = slapPosition - entityPos;
+                    direction.y = 0f; 
 
-                    // --- OPTIONAL DIRECTIONAL CHECK ---
+                    float3 localDirection = math.mul(math.inverse(entityRot), direction);
+                    float angle = math.atan2(localDirection.x, localDirection.z) * Mathf.Rad2Deg;
+
+                    HitDirection hitDirEnum;
+
+                    if (angle >= -30f && angle < 30f) hitDirEnum = HitDirection.Forward;
+                    else if (angle >= 30f && angle < 90f) hitDirEnum = HitDirection.ForwardRight;
+                    else if (angle >= 90f && angle < 150f) hitDirEnum = HitDirection.BackwardRight;
+                    else if (angle >= 150f || angle < -150f) hitDirEnum = HitDirection.Backward;
+                    else if (angle >= -150f && angle < -90f) hitDirEnum = HitDirection.BackwardLeft;
+                    else hitDirEnum = HitDirection.ForwardLeft;
+
+                    if (!hasHitThisSlap)
+                    {
+                        Debug.Log($"[Slap] SUCCESS! Hit Pedestrian from their {hitDirEnum}!");
+                        hasHitThisSlap = true; 
+                    }
+
+                    // --- OPTIONAL DIRECTIONAL CHECK (SLAPPER CONE) ---
                     if (SlapAngle < 180f)
                     {
+                        float3 toTarget = math.normalize(entityPos - slapPosition);
                         float dot = math.dot(transform.forward, toTarget);
                         float angleThreshold = math.cos(math.radians(SlapAngle));
 
-                        if (dot < angleThreshold)
-                        {
-                            continue; // Behind us, ignore
-                        }
+                        if (dot < angleThreshold) continue; 
                     }
-                    // ---------------------------------
 
                     if (!entitiesInside.Contains(hitEntity))
                     {
                         if (!entityManager.HasComponent<DamageRequest>(hitEntity))
                         {
-                            // --- SAFE WORLD-SPACE DIRECTION LOGIC ---
-                            // hit.Position is world-space; entityPos is world-space.
-                            // Result points from the impact surface toward the entity center,
-                            // i.e. "push the body away from where we struck it".
                             float3 positionDiff = entityPos - hit.Position;
                             float3 hitDir;
 
                             if (math.lengthsq(positionDiff) > 0.01f)
-                            {
                                 hitDir = math.normalize(positionDiff);
-                            }
                             else
-                            {
-                                // Degenerate case: fall back to slapper's forward.
                                 hitDir = math.normalize(transform.forward);
-                            }
 
-                            // Add an upward pop so they fly up and back.
                             hitDir = math.normalize(hitDir + new float3(0, 0.2f, 0));
 
                             entityManager.AddComponentData(hitEntity, new DamageRequest
                             {
                                 Amount = SlapDamage,
-                                HitPosition = hit.Position,   // world-space
-                                HitDirection = hitDir,        // world-space
+                                HitPosition = hit.Position,
+                                HitDirection = hitDir,
                                 Force = SlapForce
                             });
 
@@ -156,8 +181,6 @@ namespace SlapGame
             boxCollider.Dispose();
         }
 
-        // -------- Helpers --------
-
         private Vector3 GetBoxCenter()
         {
             return transform.position + transform.TransformDirection(SlapBoxOffset);
@@ -172,19 +195,11 @@ namespace SlapGame
         private void OnDrawGizmos()
         {
             Gizmos.matrix = Matrix4x4.TRS(GetBoxCenter(), GetBoxRotation(), SlapBoxSize);
-
-            // Filled translucent box
             Gizmos.color = new Color(1f, 0f, 0f, 0.2f);
             Gizmos.DrawCube(Vector3.zero, Vector3.one);
-
-            // Wireframe box
             Gizmos.color = Color.red;
             Gizmos.DrawWireCube(Vector3.zero, Vector3.one);
-
-            // Reset matrix before drawing anything world-space
             Gizmos.matrix = Matrix4x4.identity;
-
-            // Small forward indicator to show "front" of the box
             Gizmos.color = Color.yellow;
             Gizmos.DrawRay(transform.position, transform.forward * 1f);
         }

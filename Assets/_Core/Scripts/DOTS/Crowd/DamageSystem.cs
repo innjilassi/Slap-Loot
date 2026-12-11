@@ -1,6 +1,8 @@
 using Unity.Burst;
 using Unity.Entities;
 using Unity.Collections;
+using Unity.Mathematics;
+using UnityEngine;
 
 namespace SlapGame
 {
@@ -12,34 +14,42 @@ namespace SlapGame
         {
             var ecb = new EntityCommandBuffer(Allocator.Temp);
 
-            foreach (var (health, damage, pedState, entity) in 
-                     SystemAPI.Query<RefRW<Health>, RefRO<DamageRequest>, RefRW<PedestrianState>>().WithEntityAccess())
+            foreach (var (health, damage, pedState, config, entity) in 
+                     SystemAPI.Query<RefRW<Health>, RefRO<DamageRequest>, RefRW<PedestrianState>, RefRO<PedestrianConfig>>().WithEntityAccess())
             {
                 health.ValueRW.Current -= damage.ValueRO.Amount;
+                
+                if (SystemAPI.HasComponent<HitReactionTag>(entity)) continue;
 
-                if (health.ValueRO.Current <= 0)
+                ref var cfg = ref config.ValueRO.Value.Value;
+                int dirIndex = (int)damage.ValueRO.HitDirEnum;
+                
+                if (cfg.HitReactionIDs.Length > dirIndex && cfg.HitReactionIDs[dirIndex].Length > 0)
                 {
-                    // If they just died, apply the ragdoll state
-                    if (!SystemAPI.HasComponent<RagdollTag>(entity))
-                    {
-                        ecb.AddComponent<RagdollTag>(entity);
-                        
-                        // Start the 5-second timer
-                        ecb.AddComponent(entity, new RagdollTimer { TimeLeft = 5f });
-                        
-                        pedState.ValueRW.CurrentAnimationID = -1;
-                        pedState.ValueRW.IsMoving = false;
-                        pedState.ValueRW.NeedsNewPath = false;
-                    }
+                    ref var animArray = ref cfg.HitReactionIDs[dirIndex];
+                    int randomIndex = UnityEngine.Random.Range(0, animArray.Length);
+                    
+                    // Extract the data struct
+                    HitReactionData reactionData = animArray[randomIndex];
+
+                    // 1. Set the Anim ID (int)
+                    pedState.ValueRW.CurrentAnimationID = reactionData.AnimationID;
+                    
+                    // 2. Pause Wandering
+                    pedState.ValueRW.IsMoving = false;
+                    pedState.ValueRW.NeedsNewPath = false;
+                    
+                    // 3. Add the Tag (with the Duration) and Pending Death status
+                    ecb.AddComponent(entity, new HitReactionTag { Timer = reactionData.Duration });
+                    ecb.AddComponent(entity, new PendingRagdoll 
+                    { 
+                        ShouldDie = health.ValueRO.Current <= 0 
+                    });
+                    
+                    Debug.Log($"Pedestrian {entity.Index} hit! Playing Anim: {reactionData.AnimationID} for {reactionData.Duration}s");
                 }
-                else
-                {
-                    // Means Survived the hit
-                }
-                if (health.ValueRO.Current > 0)
-                {
-                    ecb.RemoveComponent<DamageRequest>(entity);
-                }
+
+                ecb.RemoveComponent<DamageRequest>(entity);
             }
 
             ecb.Playback(state.EntityManager);

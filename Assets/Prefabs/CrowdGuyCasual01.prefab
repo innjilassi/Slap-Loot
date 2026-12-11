@@ -2921,6 +2921,35 @@ MonoBehaviour:
     AnimationID: 5
     MoveSpeed: 1
     TurnSpeed: 140
+  HitReactions:
+  - Direction: 0
+    Reactions:
+    - AnimationID: -998
+      Duration: 0.8529412
+    - AnimationID: -994
+      Duration: 0.8333334
+  - Direction: 1
+    Reactions:
+    - AnimationID: -993
+      Duration: 0.8295455
+  - Direction: 2
+    Reactions:
+    - AnimationID: -993
+      Duration: 0.8295455
+  - Direction: 3
+    Reactions:
+    - AnimationID: -997
+      Duration: 0.7794118
+    - AnimationID: -996
+      Duration: 0.7972973
+  - Direction: 4
+    Reactions:
+    - AnimationID: -999
+      Duration: 0.8295455
+  - Direction: 5
+    Reactions:
+    - AnimationID: -999
+      Duration: 0.8295455
 --- !u!114 &4480683965426299194
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2934,7 +2963,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Rukhanka.Hybrid::Rukhanka.Hybrid.RigDefinitionAuthoring
   rigConfigSource: 0
-  avatar: {fileID: 9000000, guid: 3fd747958d13d0f4e8a2d2d67b145fa1, type: 3}
+  avatar: {fileID: 9000000, guid: 573b5e298e59740428c97e4426d42660, type: 3}
   avatarOptimizationMask: {fileID: 0}
   applyRootMotion: 0
   animationCulling: 1

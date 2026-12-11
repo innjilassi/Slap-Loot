@@ -24,7 +24,7 @@ namespace SlapGame
             var ecb = new EntityCommandBuffer(Allocator.Temp);
             float deltaTime = SystemAPI.Time.DeltaTime;
 
-            // --- 1. Apply Physics Force, Disable Objects, & Spawn ---
+            // --- 1. Wake up Physics, Disable Objects, & Spawn ---
             foreach (var (ragdollTag, damage, entity) in
                      SystemAPI.Query<RefRO<RagdollTag>, RefRO<DamageRequest>>().WithEntityAccess())
             {
@@ -99,38 +99,14 @@ namespace SlapGame
                                 Rotation = spawnRot,
                                 Scale = 1f
                             });
-
-                            // 4. Add forward velocity if the spawned object has a rigid body
-                            if (state.EntityManager.HasComponent<PhysicsVelocity>(sharedPrefab))
-                            {
-                                // Randomized launch direction:
-                                //   Z fixed at 0.5, X & Y random in [-1, 1], then normalized
-                                float rx = _rng.NextFloat(-1f, 1f);
-                                float ry = _rng.NextFloat(-1f, 1f);
-                                float3 dir = math.normalize(new float3(rx, ry, 0.5f));
-
-                                float3 forward = math.mul(spawnRot, dir);
-                                float3 initialLinear = forward * damage.ValueRO.Force * 0.1f;
-
-                                var velocity = new PhysicsVelocity
-                                {
-                                    Linear = initialLinear,
-                                    Angular = float3.zero
-                                };
-
-                                // If the prefab already has an authored PhysicsVelocity, add to it
-                                var prefabVel = state.EntityManager
-                                    .GetComponentData<PhysicsVelocity>(sharedPrefab);
-                                velocity.Linear += prefabVel.Linear;
-                                velocity.Angular += prefabVel.Angular;
-
-                                ecb.SetComponent(spawnedObj, velocity);
-                            }
+                            
+                            // Note: We removed the velocity launch logic here
+                            // If you want the spawned object to just drop, let gravity handle it.
                         }
                     }
                 }
 
-                ApplyPhysicsRecursive(ref state, ecb, entity, damage.ValueRO);
+                WakeUpPhysicsRecursive(ref state, ecb, entity);
                 ecb.RemoveComponent<DamageRequest>(entity);
             }
 
@@ -163,38 +139,27 @@ namespace SlapGame
             ecb.DestroyEntity(entity);
         }
 
-        private void ApplyPhysicsRecursive(ref SystemState state, EntityCommandBuffer ecb, Entity currentEntity, DamageRequest damage)
+        // Renamed from ApplyPhysicsRecursive. Just turns the bones dynamic.
+        private void WakeUpPhysicsRecursive(ref SystemState state, EntityCommandBuffer ecb, Entity currentEntity)
         {
             if (state.EntityManager.HasComponent<PhysicsVelocity>(currentEntity) &&
                 state.EntityManager.HasComponent<PhysicsMass>(currentEntity))
             {
                 var mass = state.EntityManager.GetComponentData<PhysicsMass>(currentEntity);
 
+                // Only change mass so gravity takes over
                 if (mass.InverseMass == 0f)
                 {
                     mass.InverseMass = 1f;
                     ecb.SetComponent(currentEntity, mass);
                 }
-
-                var velocity = state.EntityManager.GetComponentData<PhysicsVelocity>(currentEntity);
-
-                // --- ONLY CHANGE: use world-space direction from the tester ---
-                float3 forceDir = damage.HitDirection;
-                // -----------------------------------------------------------------
-
-                float massScale = math.max(1f, mass.InverseMass);
-                velocity.Linear += (forceDir * damage.Force) / massScale;
-                velocity.Angular += damage.HitDirection * damage.Force * 0.5f;
-                velocity.Linear += new float3(0, damage.Force * 0.2f, 0);
-
-                ecb.SetComponent(currentEntity, velocity);
             }
 
             if (state.EntityManager.HasBuffer<Child>(currentEntity))
             {
                 var childBuffer = state.EntityManager.GetBuffer<Child>(currentEntity);
                 foreach (var child in childBuffer)
-                    ApplyPhysicsRecursive(ref state, ecb, child.Value, damage);
+                    WakeUpPhysicsRecursive(ref state, ecb, child.Value);
             }
         }
     }
