@@ -30,7 +30,7 @@ namespace SlapGame
             // ADDED: .WithNone<RagdollTag>() so they stop searching for chairs if they are dead
             foreach (var (activity, pedState, config, transform, pathBuffer, entity) in
                      SystemAPI.Query<RefRW<PedestrianActivityState>, RefRW<PedestrianState>, RefRO<PedestrianConfig>, RefRO<LocalTransform>, DynamicBuffer<PedestrianPathPoint>>()
-                             .WithNone<RagdollTag>()
+                             .WithNone<RagdollTag>().WithNone<HitReactionTag>()
                              .WithEntityAccess())
             {
                 ref var cfg = ref config.ValueRO.Value.Value;

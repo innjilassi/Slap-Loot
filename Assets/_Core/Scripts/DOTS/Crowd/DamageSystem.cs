@@ -46,7 +46,7 @@ namespace SlapGame
                         ShouldDie = health.ValueRO.Current <= 0 
                     });
                     
-                    Debug.Log($"Pedestrian {entity.Index} hit! Playing Anim: {reactionData.AnimationID} for {reactionData.Duration}s");
+                    // Debug.Log($"Pedestrian {entity.Index} hit! Playing Anim: {reactionData.AnimationID} for {reactionData.Duration}s");
                 }
 
                 ecb.RemoveComponent<DamageRequest>(entity);
