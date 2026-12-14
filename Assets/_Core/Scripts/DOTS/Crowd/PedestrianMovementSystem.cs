@@ -16,7 +16,7 @@ namespace SlapGame
             foreach (var (transform, pedState, pathBuffer) in
                      SystemAPI.Query<RefRW<LocalTransform>, 
                                      RefRO<PedestrianState>, 
-                                     DynamicBuffer<PedestrianPathPoint>>().WithNone<RagdollTag>())
+                                     DynamicBuffer<PedestrianPathPoint>>().WithNone<RagdollTag>().WithNone<HitReactionTag>())
             {
                 if (pathBuffer.Length == 0 || !pedState.ValueRO.IsMoving) continue;
 

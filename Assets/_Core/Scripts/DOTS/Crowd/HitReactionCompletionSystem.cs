@@ -14,11 +14,20 @@ namespace SlapGame
             var ecb = new EntityCommandBuffer(Allocator.Temp);
             float dt = SystemAPI.Time.DeltaTime;
 
-            foreach (var (hitTag, pending, entity) in 
-                     SystemAPI.Query<RefRW<HitReactionTag>, RefRO<PendingRagdoll>>().WithEntityAccess())
+            foreach (var (hitTag, pending, pedState, config, entity) in 
+                     SystemAPI.Query<RefRW<HitReactionTag>, RefRO<PendingRagdoll>, RefRW<PedestrianState>, RefRO<PedestrianConfig>>().WithEntityAccess())
             {
-                // Tick down the cached duration
-                hitTag.ValueRW.Timer -= dt;
+                if (pending.ValueRO.ShouldDie)
+                {
+                    // Full Duration (Normal speed)
+                    hitTag.ValueRW.Timer -= dt;
+                }
+                else
+                {
+                    // 30% of the Duration (3.33x faster)
+                    // Divide dt by 0.3f to drain the timer faster
+                    hitTag.ValueRW.Timer -= dt / 0.5f; 
+                }
 
                 if (hitTag.ValueRO.Timer <= 0f)
                 {
@@ -27,28 +36,37 @@ namespace SlapGame
 
                     if (pending.ValueRO.ShouldDie)
                     {
-                        // Enable Ragdoll by adding the tag
+                        // Enable Ragdoll
                         ecb.AddComponent<RagdollTag>(entity);
                         ecb.AddComponent(entity, new RagdollTimer { TimeLeft = 5f });
                         
-                        // Set the ID to -1 to trigger the Empty State
-                        if (state.EntityManager.HasComponent<PedestrianState>(entity))
-                        {
-                            var pedState = state.EntityManager.GetComponentData<PedestrianState>(entity);
-                            pedState.CurrentAnimationID = -1;
-                            ecb.SetComponent(entity, pedState);
-                        }
+                        pedState.ValueRW.CurrentAnimationID = -1;
                     }
                     else
                     {
-                        // They survived! Go back to wandering immediately.
-                        if (state.EntityManager.HasComponent<PedestrianState>(entity))
+                        // They survived! 
+                        ref var cfg = ref config.ValueRO.Value.Value;
+                        
+                        if (cfg.MovementStates.Length > 0)
                         {
-                            var pedState = state.EntityManager.GetComponentData<PedestrianState>(entity);
-                            pedState.IsMoving = true;
-                            pedState.NeedsNewPath = true;
-                            ecb.SetComponent(entity, pedState);
+                            int randomMoveIndex = UnityEngine.Random.Range(0, cfg.MovementStates.Length);
+                            var moveAction = cfg.MovementStates[randomMoveIndex]; 
+                            
+                            pedState.ValueRW.CurrentAnimationID = moveAction.AnimationID;
+                            pedState.ValueRW.CurrentMoveSpeed = moveAction.MoveSpeed;
+                            pedState.ValueRW.CurrentTurnSpeed = moveAction.TurnSpeed;
                         }
+                        else if (cfg.IdleStates.Length > 0)
+                        {
+                            int randomIdleIndex = UnityEngine.Random.Range(0, cfg.IdleStates.Length);
+                            var idleAction = cfg.IdleStates[randomIdleIndex]; 
+                            
+                            pedState.ValueRW.CurrentAnimationID = idleAction.AnimationID;
+                        }
+
+                        pedState.ValueRW.IsMoving = true;
+                        pedState.ValueRW.NeedsNewPath = true;
+                        pedState.ValueRW.StateTimer = 0f;
                     }
                 }
             }

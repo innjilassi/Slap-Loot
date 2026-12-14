@@ -11,11 +11,11 @@ namespace SlapGame
     public enum HitDirection
     {
         Forward,
-        ForwardRight,
-        BackwardRight,
+        ForwardRight,  // Kept for enum compatibility
+        BackwardRight, // Kept for enum compatibility
         Backward,
-        BackwardLeft,
-        ForwardLeft
+        BackwardLeft,  // Kept for enum compatibility
+        ForwardLeft    // Kept for enum compatibility
     }
 
     public class SphereSlapTester : MonoBehaviour
@@ -113,7 +113,7 @@ namespace SlapGame
                         entityRot = lt.Rotation;
                     }
 
-                    // --- CALCULATE DIRECTION (6 SECTORS) ---
+                    // --- CALCULATE DIRECTION (FORWARD OR BACKWARD ONLY) ---
                     float3 slapPosition = slapperController.transform.position;
                     float3 direction = slapPosition - entityPos;
                     direction.y = 0f; 
@@ -123,16 +123,16 @@ namespace SlapGame
 
                     HitDirection hitDirEnum;
 
-                    if (angle >= -30f && angle < 30f) hitDirEnum = HitDirection.Forward;
-                    else if (angle >= 30f && angle < 90f) hitDirEnum = HitDirection.ForwardRight;
-                    else if (angle >= 90f && angle < 150f) hitDirEnum = HitDirection.BackwardRight;
-                    else if (angle >= 150f || angle < -150f) hitDirEnum = HitDirection.Backward;
-                    else if (angle >= -150f && angle < -90f) hitDirEnum = HitDirection.BackwardLeft;
-                    else hitDirEnum = HitDirection.ForwardLeft;
+                    // If the angle is between -90 and 90, the player is in front.
+                    // Otherwise, the player is behind.
+                    if (angle >= -90f && angle <= 90f)
+                        hitDirEnum = HitDirection.Forward;
+                    else
+                        hitDirEnum = HitDirection.Backward;
 
                     if (!hasHitThisSlap)
                     {
-                        Debug.Log($"[Slap] SUCCESS! Hit Pedestrian from their {hitDirEnum}!");
+                        //Debug.Log($"[Slap] SUCCESS! Hit Pedestrian from their {hitDirEnum}!");
                         hasHitThisSlap = true; 
                     }
 
@@ -165,7 +165,8 @@ namespace SlapGame
                                 Amount = SlapDamage,
                                 HitPosition = hit.Position,
                                 HitDirection = hitDir,
-                                Force = SlapForce
+                                Force = SlapForce,
+                                HitDirEnum = hitDirEnum // Pass Forward or Backward
                             });
 
                             slapperController.Slap(slapSide);
