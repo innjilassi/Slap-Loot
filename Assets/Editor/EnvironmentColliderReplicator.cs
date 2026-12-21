@@ -12,6 +12,9 @@ namespace SlapGame.EditorTools
         public GameObject ReplicatedEnvironment; // SubScene side (has colliders)
         public LayerMask TargetLayer;
         public bool CreateMissingSceneNodes = true;
+        public bool SkipDisabledColliders = true;
+        public bool SkipRemovedOverrides = true;
+        public bool MeshFallbackForNoCollider = false;
 
         [MenuItem("Tools/SlapGame/Replicate Environment Colliders")]
         public static void ShowWindow()
@@ -31,6 +34,13 @@ namespace SlapGame.EditorTools
             TargetLayer = EditorGUILayout.LayerField("Target Layer", TargetLayer);
             CreateMissingSceneNodes = EditorGUILayout.Toggle(
                 "Create Missing Scene Nodes", CreateMissingSceneNodes);
+
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Collider Filtering", EditorStyles.boldLabel);
+            SkipDisabledColliders = EditorGUILayout.Toggle("Skip Disabled Colliders", SkipDisabledColliders);
+            SkipRemovedOverrides = EditorGUILayout.Toggle("Skip Removed Prefab Overrides", SkipRemovedOverrides);
+            MeshFallbackForNoCollider = EditorGUILayout.Toggle(
+                "Mesh Box Fallback (no collider)", MeshFallbackForNoCollider);
 
             EditorGUILayout.Space();
 
@@ -67,17 +77,29 @@ namespace SlapGame.EditorTools
                     DumpHierarchy(OriginalEnvironment.transform, "SCENE");
                 }
             }
+            if (GUILayout.Button("Dump Removed Prefab Overrides (Scene)", GUILayout.Height(24)))
+            {
+                if (OriginalEnvironment != null)
+                    DumpRemovedOverrides(OriginalEnvironment.transform, "SCENE");
+            }
 
             EditorGUILayout.Space();
             EditorGUILayout.HelpBox(
-                "Scene → SubScene: builds collider proxy from meshes.\n" +
-                "SubScene → Scene: transfers collider settings back onto the original meshes.\n" +
+                "Scene → SubScene: mirrors the scene hierarchy (names + transforms) and adds colliders only.\n" +
+                "SubScene → Scene: transfers collider settings from the proxy back onto the scene objects.\n" +
                 "\n" +
                 "Create = non-destructive (skips nodes that already have a collider).\n" +
                 "Update = authoritative (removes existing colliders, then re-adds from source).\n" +
                 "\n" +
                 "When 'Create Missing Scene Nodes' is on, any proxy node with no scene " +
-                "counterpart gets an empty GameObject created at the correct parent path.",
+                "counterpart gets an empty GameObject created at the correct parent path.\n" +
+                "\n" +
+                "Collider Filtering:\n" +
+                "• Skip Disabled Colliders — ignores colliders with the enabled checkbox off.\n" +
+                "• Skip Removed Prefab Overrides — ignores colliders that exist on the prefab " +
+                "asset but were removed via an override on this instance.\n" +
+                "• Mesh Box Fallback — opt-in: nodes with a MeshFilter but no collider get a BoxCollider " +
+                "from mesh bounds. Leave OFF to avoid inventing colliders on nodes whose collider was removed.",
                 MessageType.Info);
         }
 
@@ -90,13 +112,20 @@ namespace SlapGame.EditorTools
             GameObject replicatedRoot = new GameObject(OriginalEnvironment.name + "_Colliders");
             Undo.RegisterCreatedObjectUndo(replicatedRoot, "Create Collision Proxy");
 
-            MatchTransform(OriginalEnvironment.transform, replicatedRoot.transform);
             replicatedRoot.layer = TargetLayer;
+            replicatedRoot.transform.SetParent(OriginalEnvironment.transform.parent, false);
+            replicatedRoot.transform.localPosition = OriginalEnvironment.transform.localPosition;
+            replicatedRoot.transform.localRotation = OriginalEnvironment.transform.localRotation;
+            replicatedRoot.transform.localScale = OriginalEnvironment.transform.localScale;
+
+            foreach (var col in GetEffectiveColliders(OriginalEnvironment))
+                CopyCollider(col, replicatedRoot);
 
             CopyHierarchy(OriginalEnvironment.transform, replicatedRoot.transform);
 
             ReplicatedEnvironment = replicatedRoot;
             Selection.activeGameObject = replicatedRoot;
+            EditorSceneManager.MarkSceneDirty(replicatedRoot.scene);
 
             Debug.Log("[Replicator] Created new collision proxy. Drag it into your SubScene, then assign it to the Replicated field.");
         }
@@ -109,8 +138,13 @@ namespace SlapGame.EditorTools
             foreach (var c in ReplicatedEnvironment.GetComponents<Collider>())
                 DestroyImmediate(c);
 
-            MatchTransform(OriginalEnvironment.transform, ReplicatedEnvironment.transform);
             ReplicatedEnvironment.layer = TargetLayer;
+            ReplicatedEnvironment.transform.localPosition = OriginalEnvironment.transform.localPosition;
+            ReplicatedEnvironment.transform.localRotation = OriginalEnvironment.transform.localRotation;
+            ReplicatedEnvironment.transform.localScale = OriginalEnvironment.transform.localScale;
+
+            foreach (var col in GetEffectiveColliders(OriginalEnvironment))
+                CopyCollider(col, ReplicatedEnvironment);
 
             CopyHierarchy(OriginalEnvironment.transform, ReplicatedEnvironment.transform);
 
@@ -118,17 +152,8 @@ namespace SlapGame.EditorTools
             Debug.Log($"[Replicator] Updated collision proxy: {ReplicatedEnvironment.name}");
         }
 
-        private void MatchTransform(Transform src, Transform dst)
-        {
-            dst.position = src.position;
-            dst.rotation = src.rotation;
-            dst.localScale = src.localScale;
-        }
-
         private void CopyHierarchy(Transform source, Transform destination)
         {
-            SetupColliders(source.gameObject, destination.gameObject);
-
             for (int i = 0; i < source.childCount; i++)
             {
                 Transform childSource = source.GetChild(i);
@@ -141,29 +166,25 @@ namespace SlapGame.EditorTools
                 childDest.transform.localRotation = childSource.localRotation;
                 childDest.transform.localScale = childSource.localScale;
 
-                CopyHierarchy(childSource, childDest.transform);
-            }
-        }
-
-        private void SetupColliders(GameObject source, GameObject destination)
-        {
-            Collider[] sourceColliders = source.GetComponents<Collider>();
-
-            if (sourceColliders.Length > 0)
-            {
-                foreach (var col in sourceColliders)
-                    CopyCollider(col, destination);
-            }
-            else
-            {
-                MeshFilter mf = source.GetComponent<MeshFilter>();
-                if (mf != null && mf.sharedMesh != null)
+                var cols = GetEffectiveColliders(childSource.gameObject);
+                if (cols.Length > 0)
                 {
-                    var newBox = destination.AddComponent<BoxCollider>();
-                    newBox.center = mf.sharedMesh.bounds.center;
-                    newBox.size = mf.sharedMesh.bounds.size;
-                    newBox.isTrigger = false;
+                    foreach (var col in cols)
+                        CopyCollider(col, childDest);
                 }
+                else if (MeshFallbackForNoCollider)
+                {
+                    MeshFilter mf = childSource.GetComponent<MeshFilter>();
+                    if (mf != null && mf.sharedMesh != null)
+                    {
+                        var box = childDest.AddComponent<BoxCollider>();
+                        box.center = mf.sharedMesh.bounds.center;
+                        box.size = mf.sharedMesh.bounds.size;
+                        box.isTrigger = false;
+                    }
+                }
+
+                CopyHierarchy(childSource, childDest.transform);
             }
         }
 
@@ -184,7 +205,7 @@ namespace SlapGame.EditorTools
             int added = 0;
 
             var proxyColliders = proxyNode.GetComponents<Collider>();
-            if (proxyColliders.Length > 0 && sceneNode.GetComponents<Collider>().Length == 0)
+            if (proxyColliders.Length > 0 && GetEffectiveColliders(sceneNode.gameObject).Length == 0)
             {
                 foreach (var col in proxyColliders)
                 {
@@ -221,7 +242,7 @@ namespace SlapGame.EditorTools
             var proxyColliders = proxyNode.GetComponents<Collider>();
             if (proxyColliders.Length > 0)
             {
-                foreach (var c in sceneNode.GetComponents<Collider>())
+                foreach (var c in GetEffectiveColliders(sceneNode.gameObject))
                     DestroyImmediate(c);
 
                 foreach (var col in proxyColliders)
@@ -251,7 +272,6 @@ namespace SlapGame.EditorTools
         private Transform ResolveOrCreate(Transform proxyChild, Transform sceneParent, int fallbackIndex,
                                           string childPath, HashSet<Transform> claimed)
         {
-            // 1. Direct-parent match (exact / normalized / token-prefix / index) — skipping claimed nodes
             Transform match = FindMatchingChild(sceneParent, proxyChild, fallbackIndex, claimed);
             if (match != null)
             {
@@ -259,7 +279,6 @@ namespace SlapGame.EditorTools
                 return match;
             }
 
-            // 2. Global path fallback (handles reparented objects) — also skipping claimed nodes
             match = FindByPath(OriginalEnvironment.transform, childPath, claimed);
             if (match != null)
             {
@@ -268,7 +287,6 @@ namespace SlapGame.EditorTools
                 return match;
             }
 
-            // 3. Create missing node (opt-in)
             if (!CreateMissingSceneNodes)
             {
                 Debug.Log($"[Replicator] Skipping '{proxyChild.name}' (no matching scene node at '{childPath}', creation disabled).");
@@ -290,25 +308,14 @@ namespace SlapGame.EditorTools
             return created.transform;
         }
 
-        /// <summary>
-        /// Resolves a proxy child to an unclaimed scene child using, in order:
-        ///   1. Exact name
-        ///   2. Normalized name (strips " (1)", " (2)")
-        ///   3. Token-prefix match (prefix must end at a separator or word boundary —
-        ///      "ReceptionSofa" ↔ "ReceptionSofa_Mesh" passes, "Urinal 1" ↔ "Urinal 2" does not)
-        ///   4. Sibling-index fallback
-        /// Already-claimed scene nodes are skipped so two proxy siblings can never map to the same scene node.
-        /// </summary>
         private Transform FindMatchingChild(Transform parent, Transform proxyChild, int fallbackIndex, HashSet<Transform> claimed)
         {
-            // 1. Exact name
             for (int i = 0; i < parent.childCount; i++)
             {
                 Transform c = parent.GetChild(i);
                 if (!claimed.Contains(c) && c.name == proxyChild.name) return c;
             }
 
-            // 2. Normalized name
             string normProxy = NormalizeName(proxyChild.name);
             for (int i = 0; i < parent.childCount; i++)
             {
@@ -316,7 +323,6 @@ namespace SlapGame.EditorTools
                 if (!claimed.Contains(c) && NormalizeName(c.name) == normProxy) return c;
             }
 
-            // 3. Token-prefix match (strict)
             for (int i = 0; i < parent.childCount; i++)
             {
                 Transform c = parent.GetChild(i);
@@ -325,7 +331,6 @@ namespace SlapGame.EditorTools
                     return c;
             }
 
-            // 4. Sibling index
             if (fallbackIndex < parent.childCount)
             {
                 Transform c = parent.GetChild(fallbackIndex);
@@ -335,12 +340,6 @@ namespace SlapGame.EditorTools
             return null;
         }
 
-        /// <summary>
-        /// True if <paramref name="prefix"/> is a proper token prefix of <paramref name="full"/>.
-        /// A token prefix means the character right after the prefix is a separator
-        /// (_ - . space ( [ ) OR the prefix equals the full name.
-        /// This prevents "Urinal 1" matching "Urinal 2" (digit after prefix is not a separator).
-        /// </summary>
         private static bool IsTokenPrefix(string prefix, string full)
         {
             if (prefix == full) return true;
@@ -373,6 +372,55 @@ namespace SlapGame.EditorTools
             return current;
         }
 
+        // ====================================================================
+        // Effective collider resolution (prefab-override safe)
+        // ====================================================================
+
+        private Collider[] GetEffectiveColliders(GameObject go)
+        {
+            var instanceColliders = go.GetComponents<Collider>();
+            if (instanceColliders.Length == 0) return instanceColliders;
+
+            if (!PrefabUtility.IsPartOfPrefabInstance(go))
+            {
+                if (!SkipDisabledColliders) return instanceColliders;
+                var filtered = new List<Collider>(instanceColliders.Length);
+                foreach (var c in instanceColliders)
+                    if (c != null && c.enabled) filtered.Add(c);
+                return filtered.ToArray();
+            }
+
+            var removedAssetColliders = new HashSet<Component>();
+            if (SkipRemovedOverrides)
+            {
+                foreach (var rc in PrefabUtility.GetRemovedComponents(go))
+                    if (rc.assetComponent is Collider)
+                        removedAssetColliders.Add(rc.assetComponent);
+            }
+
+            var result = new List<Collider>(instanceColliders.Length);
+            foreach (var instCol in instanceColliders)
+            {
+                if (instCol == null) continue;
+                if (SkipDisabledColliders && !instCol.enabled) continue;
+
+                if (removedAssetColliders.Count > 0)
+                {
+                    var assetCol = PrefabUtility.GetCorrespondingObjectFromSource(instCol);
+                    if (assetCol != null && removedAssetColliders.Contains(assetCol))
+                        continue;
+                }
+
+                result.Add(instCol);
+            }
+
+            return result.ToArray();
+        }
+
+        // ====================================================================
+        // Collider copy
+        // ====================================================================
+
         private void CopyCollider(Collider col, GameObject destination)
         {
             switch (col)
@@ -380,30 +428,39 @@ namespace SlapGame.EditorTools
                 case BoxCollider box:
                 {
                     var c = destination.AddComponent<BoxCollider>();
-                    c.center = box.center; c.size = box.size;
-                    c.isTrigger = box.isTrigger; c.sharedMaterial = box.sharedMaterial;
+                    c.center = box.center;
+                    c.size = box.size;
+                    c.isTrigger = box.isTrigger;
+                    c.sharedMaterial = box.sharedMaterial;
                     break;
                 }
                 case SphereCollider sphere:
                 {
                     var c = destination.AddComponent<SphereCollider>();
-                    c.center = sphere.center; c.radius = sphere.radius;
-                    c.isTrigger = sphere.isTrigger; c.sharedMaterial = sphere.sharedMaterial;
+                    c.center = sphere.center;
+                    c.radius = sphere.radius;
+                    c.isTrigger = sphere.isTrigger;
+                    c.sharedMaterial = sphere.sharedMaterial;
                     break;
                 }
                 case CapsuleCollider capsule:
                 {
                     var c = destination.AddComponent<CapsuleCollider>();
-                    c.center = capsule.center; c.radius = capsule.radius; c.height = capsule.height;
+                    c.center = capsule.center;
+                    c.radius = capsule.radius;
+                    c.height = capsule.height;
                     c.direction = capsule.direction;
-                    c.isTrigger = capsule.isTrigger; c.sharedMaterial = capsule.sharedMaterial;
+                    c.isTrigger = capsule.isTrigger;
+                    c.sharedMaterial = capsule.sharedMaterial;
                     break;
                 }
                 case MeshCollider meshCol:
                 {
                     var c = destination.AddComponent<MeshCollider>();
-                    c.sharedMesh = meshCol.sharedMesh; c.convex = meshCol.convex;
-                    c.isTrigger = meshCol.isTrigger; c.sharedMaterial = meshCol.sharedMaterial;
+                    c.sharedMesh = meshCol.sharedMesh;
+                    c.convex = meshCol.convex;
+                    c.isTrigger = meshCol.isTrigger;
+                    c.sharedMaterial = meshCol.sharedMaterial;
                     break;
                 }
                 default:
@@ -420,11 +477,43 @@ namespace SlapGame.EditorTools
             return name;
         }
 
+        // ====================================================================
+        // Diagnostics
+        // ====================================================================
+
         private void DumpHierarchy(Transform t, string label, int depth = 0)
         {
-            Debug.Log($"[{label}] {new string('-', depth * 2)}{t.name}  (idx {t.GetSiblingIndex()}, {t.GetComponents<Collider>().Length} colliders)");
+            var effective = GetEffectiveColliders(t.gameObject).Length;
+            var raw = t.GetComponents<Collider>().Length;
+            Debug.Log($"[{label}] {new string('-', depth * 2)}{t.name}  " +
+                      $"(idx {t.GetSiblingIndex()}, effective {effective}, raw {raw})");
             for (int i = 0; i < t.childCount; i++)
                 DumpHierarchy(t.GetChild(i), label, depth + 1);
+        }
+
+        private void DumpRemovedOverrides(Transform root, string label)
+        {
+            int found = 0;
+            DumpRemovedOverridesRecursive(root, label, ref found);
+            Debug.Log($"[{label}] Removed collider overrides: {found}");
+        }
+
+        private void DumpRemovedOverridesRecursive(Transform t, string label, ref int found)
+        {
+            if (PrefabUtility.IsPartOfPrefabInstance(t.gameObject))
+            {
+                foreach (var rc in PrefabUtility.GetRemovedComponents(t.gameObject))
+                {
+                    if (rc.assetComponent is Collider)
+                    {
+                        found++;
+                        Debug.Log($"[{label}] {t.name}: removed {rc.assetComponent.GetType().Name}");
+                    }
+                }
+            }
+
+            for (int i = 0; i < t.childCount; i++)
+                DumpRemovedOverridesRecursive(t.GetChild(i), label, ref found);
         }
     }
 }

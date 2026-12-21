@@ -66,7 +66,7 @@ namespace SlapGame
                 // Disable the link's collider (typically the blocking volume)
                 if (link.TryGetComponent(out Collider doorCollider))
                 {
-                    doorCollider.enabled = false;
+                    doorCollider.isTrigger = unlocked; // trigger when unlocked, solid when locked    
                 }
             }
         }
