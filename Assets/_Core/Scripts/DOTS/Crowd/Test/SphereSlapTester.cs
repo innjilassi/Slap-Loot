@@ -11,11 +11,9 @@ namespace SlapGame
     public enum HitDirection
     {
         Forward,
-        ForwardRight,  // Kept for enum compatibility
-        BackwardRight, // Kept for enum compatibility
         Backward,
-        BackwardLeft,  // Kept for enum compatibility
-        ForwardLeft    // Kept for enum compatibility
+        Right,
+        Left
     }
 
     public class SphereSlapTester : MonoBehaviour
@@ -29,6 +27,7 @@ namespace SlapGame
         public float SlapForce = 25f;
 
         [SerializeField] private SlapSide slapSide;
+        [SerializeField] private Transform handTransform;
         [SerializeField] private SlapperController slapperController;
 
         [Header("Directional Slap (optional cone filter)")]
@@ -38,12 +37,29 @@ namespace SlapGame
         [Header("Layers")]
         public LayerMask HittableLayers;
 
+        [Header("Direction Calculation Delay")]
+        [Tooltip("Seconds after slap start before direction/damage is applied")]
+        public float DirectionDelay = 0.1f;
+
         private HashSet<Entity> entitiesInside = new HashSet<Entity>();
         private bool hasHitThisSlap = false;
 
+        // --- Delay tracking ---
+        private bool _wasSlappingLastFrame = false;
+        private float _slapStartTime = 0f;
+
         void Update()
         {
-            bool isSlapping = slapperController.GetIsSlapping();
+            bool isSlapping = slapperController.CanSlap();
+
+            // Reset on slap start
+            if (isSlapping && !_wasSlappingLastFrame)
+            {
+                _slapStartTime = Time.time;
+                hasHitThisSlap = false;
+                entitiesInside.Clear();
+            }
+            _wasSlappingLastFrame = isSlapping;
 
             if (!isSlapping)
             {
@@ -89,13 +105,22 @@ namespace SlapGame
 
             HashSet<Entity> currentFrameHits = new HashSet<Entity>();
 
+            // --- CHECK THE DELAY ---
+            bool delayPassed = (Time.time - _slapStartTime) >= DirectionDelay;
+
             foreach (var hit in hits)
             {
                 Entity hitEntity = hit.Entity;
 
+                // Skip ragdolled entities
+                if (entityManager.HasComponent<RagdollTag>(hitEntity)) continue;
+
                 if (entityManager.HasComponent<Health>(hitEntity))
                 {
                     currentFrameHits.Add(hitEntity);
+
+                    // Skip direction/damage until the delay has passed
+                    if (!delayPassed) continue;
 
                     float3 entityPos;
                     quaternion entityRot;
@@ -113,44 +138,51 @@ namespace SlapGame
                         entityRot = lt.Rotation;
                     }
 
-                    // --- CALCULATE DIRECTION (FORWARD OR BACKWARD ONLY) ---
-                    float3 slapPosition = slapperController.transform.position;
-                    float3 direction = slapPosition - entityPos;
-                    direction.y = 0f; 
+                    // --- CALCULATE DIRECTION (FACING-DIRECTION BASED) ---
+                    Vector3 playerForward = slapperController.transform.forward;
+                    Vector3 enemyForward = math.mul(entityRot, new float3(0, 0, 1));
 
-                    float3 localDirection = math.mul(math.inverse(entityRot), direction);
-                    float angle = math.atan2(localDirection.x, localDirection.z) * Mathf.Rad2Deg;
+                    playerForward.y = 0f;
+                    enemyForward.y = 0f;
+                    playerForward.Normalize();
+                    enemyForward.Normalize();
+
+                    float angle = Vector3.SignedAngle(playerForward, enemyForward, Vector3.up);
 
                     HitDirection hitDirEnum;
 
-                    // If the angle is between -90 and 90, the player is in front.
-                    // Otherwise, the player is behind.
-                    if (angle >= -90f && angle <= 90f)
-                        hitDirEnum = HitDirection.Forward;
+                    if (angle >= -45f && angle < 45f)
+                        hitDirEnum = HitDirection.Backward;      // Facing same way
+                    else if (angle >= 45f && angle < 135f)
+                        hitDirEnum = HitDirection.Right;          // Enemy facing right of player
+                    else if (angle >= -135f && angle < -45f)
+                        hitDirEnum = HitDirection.Left;           // Enemy facing left of player
                     else
-                        hitDirEnum = HitDirection.Backward;
+                        hitDirEnum = HitDirection.Forward;        // Facing each other
 
                     if (!hasHitThisSlap)
                     {
-                        //Debug.Log($"[Slap] SUCCESS! Hit Pedestrian from their {hitDirEnum}!");
-                        hasHitThisSlap = true; 
+                        Debug.Log($"[Slap] SUCCESS! Hit Pedestrian from their {hitDirEnum}! (Angle: {angle:F1}°)");
+                        hasHitThisSlap = true;
                     }
 
                     // --- OPTIONAL DIRECTIONAL CHECK (SLAPPER CONE) ---
                     if (SlapAngle < 180f)
                     {
-                        float3 toTarget = math.normalize(entityPos - slapPosition);
+                        float3 handPos = handTransform.transform.position;
+                        float3 toTarget = math.normalize(entityPos - handPos);
                         float dot = math.dot(transform.forward, toTarget);
                         float angleThreshold = math.cos(math.radians(SlapAngle));
 
-                        if (dot < angleThreshold) continue; 
+                        if (dot < angleThreshold) continue;
                     }
 
                     if (!entitiesInside.Contains(hitEntity))
                     {
                         if (!entityManager.HasComponent<DamageRequest>(hitEntity))
                         {
-                            float3 positionDiff = entityPos - hit.Position;
+                            float3 handPos = handTransform.transform.position;
+                            float3 positionDiff = entityPos - handPos;
                             float3 hitDir;
 
                             if (math.lengthsq(positionDiff) > 0.01f)
@@ -166,12 +198,12 @@ namespace SlapGame
                                 HitPosition = hit.Position,
                                 HitDirection = hitDir,
                                 Force = SlapForce,
-                                HitDirEnum = hitDirEnum // Pass Forward or Backward
+                                HitDirEnum = hitDirEnum
                             });
 
                             slapperController.Slap(slapSide);
 
-                            Debug.DrawLine(transform.position, hit.Position, Color.green, 1f);
+                            Debug.DrawLine(handPos, hit.Position, Color.green, 1f);
                         }
                     }
                 }

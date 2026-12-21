@@ -19,8 +19,8 @@
   <Project Path="Rukhanka.Tests.csproj" />
   <Project Path="Assembly-CSharp.csproj" />
   <Project Path="Polyperfect.Common.csproj" />
-  <Project Path="Zenject-TestFramework.csproj" />
   <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="Zenject-TestFramework.csproj" />
   <Project Path="Zenject-PoolMonitor-Editor.csproj" />
   <Project Path="Rukhanka.DebugDrawer.csproj" />
   <Project Path="Tayx.Graphy.Editor.csproj" />

@@ -115,7 +115,7 @@ public class SlapperController : MonoBehaviour
         return forward.normalized;
     }
 
-    public bool GetIsSlapping()
+    public bool CanSlap()
     {
         return input.IsSlapping;
     }

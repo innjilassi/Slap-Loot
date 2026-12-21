@@ -19,34 +19,34 @@ namespace SlapGame
             {
                 health.ValueRW.Current -= damage.ValueRO.Amount;
                 
+                // Ignore if already in a hit reaction
                 if (SystemAPI.HasComponent<HitReactionTag>(entity)) continue;
 
                 ref var cfg = ref config.ValueRO.Value.Value;
                 int dirIndex = (int)damage.ValueRO.HitDirEnum;
-                
+
+                // --- 4-DIRECTION CHECK ---
+                // Forward = 0, Backward = 1, Right = 2, Left = 3
                 if (cfg.HitReactionIDs.Length > dirIndex && cfg.HitReactionIDs[dirIndex].Length > 0)
                 {
                     ref var animArray = ref cfg.HitReactionIDs[dirIndex];
                     int randomIndex = UnityEngine.Random.Range(0, animArray.Length);
                     
-                    // Extract the data struct
                     HitReactionData reactionData = animArray[randomIndex];
 
-                    // 1. Set the Anim ID (int)
+                    // 1. Set the Anim ID
                     pedState.ValueRW.CurrentAnimationID = reactionData.AnimationID;
                     
                     // 2. Pause Wandering
                     pedState.ValueRW.IsMoving = false;
                     pedState.ValueRW.NeedsNewPath = false;
                     
-                    // 3. Add the Tag (with the Duration) and Pending Death status
+                    // 3. Add the Tag and Pending Death status
                     ecb.AddComponent(entity, new HitReactionTag { Timer = reactionData.Duration });
                     ecb.AddComponent(entity, new PendingRagdoll 
                     { 
                         ShouldDie = health.ValueRO.Current <= 0 
                     });
-                    
-                    // Debug.Log($"Pedestrian {entity.Index} hit! Playing Anim: {reactionData.AnimationID} for {reactionData.Duration}s");
                 }
 
                 ecb.RemoveComponent<DamageRequest>(entity);

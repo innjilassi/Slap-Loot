@@ -2883,7 +2883,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SlapGame.PedestrianAuthoring
   WanderRadius: 1.5
-  MaxHealth: 150
+  MaxHealth: 100
   ObjectsToDisable:
   - {fileID: 6921878235485038750}
   - {fileID: 4691104036634437685}
@@ -2926,30 +2926,20 @@ MonoBehaviour:
     Reactions:
     - AnimationID: -998
       Duration: 0.4264706
-    - AnimationID: -994
-      Duration: 0.4166667
-  - Direction: 1
-    Reactions:
-    - AnimationID: -993
-      Duration: 0.41477275
   - Direction: 2
     Reactions:
-    - AnimationID: -993
+    - AnimationID: -999
       Duration: 0.41477275
   - Direction: 3
     Reactions:
+    - AnimationID: -993
+      Duration: 0.41477275
+  - Direction: 1
+    Reactions:
+    - AnimationID: -996
+      Duration: 0.3897059
     - AnimationID: -997
       Duration: 0.3897059
-    - AnimationID: -996
-      Duration: 0.39864865
-  - Direction: 4
-    Reactions:
-    - AnimationID: -999
-      Duration: 0.41477275
-  - Direction: 5
-    Reactions:
-    - AnimationID: -999
-      Duration: 0.41477275
 --- !u!114 &4480683965426299194
 MonoBehaviour:
   m_ObjectHideFlags: 0
