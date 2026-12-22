@@ -27,8 +27,21 @@ namespace SlapGame
         public float SlapForce = 25f;
 
         [SerializeField] private SlapSide slapSide;
-        [SerializeField] private Transform handTransform;
+        [SerializeField] private Transform HitDedectionTransform;
         [SerializeField] private SlapperController slapperController;
+        [SerializeField] private ParticleSystem slapEffectCommon;
+        [SerializeField] private ParticleSystem slapEffectRare;
+        [Range(0f, 1f)]
+        [SerializeField] private float rareEffectChance = 0.1f;
+
+        [Header("Effect Size Variation")]
+        [SerializeField] private float minEffectScale = 0.7f;
+        [SerializeField] private float maxEffectScale = 1.3f;
+
+        [Header("Camera Shake")]
+        [SerializeField] private CameraShakeController cameraShake;
+        [Tooltip("Multiplier applied on top of the force-derived strength for this hand.")]
+        [SerializeField] private float handShakeMultiplier = 1f;
 
         [Header("Directional Slap (optional cone filter)")]
         [Range(0f, 180f)]
@@ -41,31 +54,37 @@ namespace SlapGame
         [Tooltip("Seconds after slap start before direction/damage is applied")]
         public float DirectionDelay = 0.1f;
 
-        private HashSet<Entity> entitiesInside = new HashSet<Entity>();
-        private bool hasHitThisSlap = false;
+        [Header("Re-Hit While In Contact")]
+        [Tooltip("Seconds between repeated hits on an entity that stays inside the slap box.")]
+        public float ReHitInterval = 1.5f;
 
-        // --- Delay tracking ---
+        private HashSet<Entity> entitiesInside = new HashSet<Entity>();
+        private Dictionary<Entity, float> lastHitTime = new Dictionary<Entity, float>();
+
         private bool _wasSlappingLastFrame = false;
         private float _slapStartTime = 0f;
 
+        [SerializeField] private bool selfTick = false;
+
         void Update()
+        {
+            if (selfTick)
+                Tick(null);
+        }
+
+        public void Tick(HashSet<Entity> claimedThisFrame)
         {
             bool isSlapping = slapperController.CanSlap();
 
-            // Reset on slap start
             if (isSlapping && !_wasSlappingLastFrame)
             {
                 _slapStartTime = Time.time;
-                hasHitThisSlap = false;
                 entitiesInside.Clear();
+                lastHitTime.Clear();
             }
             _wasSlappingLastFrame = isSlapping;
 
-            if (!isSlapping)
-            {
-                hasHitThisSlap = false;
-                return;
-            }
+            if (!isSlapping) return;
 
             var world = World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated) return;
@@ -104,22 +123,18 @@ namespace SlapGame
             physicsWorld.CollisionWorld.CastCollider(input, ref hits);
 
             HashSet<Entity> currentFrameHits = new HashSet<Entity>();
-
-            // --- CHECK THE DELAY ---
             bool delayPassed = (Time.time - _slapStartTime) >= DirectionDelay;
 
             foreach (var hit in hits)
             {
                 Entity hitEntity = hit.Entity;
 
-                // Skip ragdolled entities
                 if (entityManager.HasComponent<RagdollTag>(hitEntity)) continue;
 
                 if (entityManager.HasComponent<Health>(hitEntity))
                 {
                     currentFrameHits.Add(hitEntity);
 
-                    // Skip direction/damage until the delay has passed
                     if (!delayPassed) continue;
 
                     float3 entityPos;
@@ -138,7 +153,7 @@ namespace SlapGame
                         entityRot = lt.Rotation;
                     }
 
-                    // --- CALCULATE DIRECTION (FACING-DIRECTION BASED) ---
+                    // --- FACING DIRECTION ---
                     Vector3 playerForward = slapperController.transform.forward;
                     Vector3 enemyForward = math.mul(entityRot, new float3(0, 0, 1));
 
@@ -150,63 +165,105 @@ namespace SlapGame
                     float angle = Vector3.SignedAngle(playerForward, enemyForward, Vector3.up);
 
                     HitDirection hitDirEnum;
-
                     if (angle >= -45f && angle < 45f)
-                        hitDirEnum = HitDirection.Backward;      // Facing same way
+                        hitDirEnum = HitDirection.Backward;
                     else if (angle >= 45f && angle < 135f)
-                        hitDirEnum = HitDirection.Right;          // Enemy facing right of player
+                        hitDirEnum = HitDirection.Right;
                     else if (angle >= -135f && angle < -45f)
-                        hitDirEnum = HitDirection.Left;           // Enemy facing left of player
+                        hitDirEnum = HitDirection.Left;
                     else
-                        hitDirEnum = HitDirection.Forward;        // Facing each other
+                        hitDirEnum = HitDirection.Forward;
 
-                    if (!hasHitThisSlap)
-                    {
-                        Debug.Log($"[Slap] SUCCESS! Hit Pedestrian from their {hitDirEnum}! (Angle: {angle:F1}°)");
-                        hasHitThisSlap = true;
-                    }
-
-                    // --- OPTIONAL DIRECTIONAL CHECK (SLAPPER CONE) ---
+                    // --- CONE FILTER ---
                     if (SlapAngle < 180f)
                     {
-                        float3 handPos = handTransform.transform.position;
+                        float3 handPos = HitDedectionTransform.transform.position;
                         float3 toTarget = math.normalize(entityPos - handPos);
                         float dot = math.dot(transform.forward, toTarget);
                         float angleThreshold = math.cos(math.radians(SlapAngle));
-
                         if (dot < angleThreshold) continue;
                     }
 
-                    if (!entitiesInside.Contains(hitEntity))
+                    // --- RE-HIT / NEW CONTACT ---
+                    bool isNewContact = !entitiesInside.Contains(hitEntity);
+                    bool canReHit = lastHitTime.TryGetValue(hitEntity, out float prevHit) &&
+                                    (Time.time - prevHit) >= ReHitInterval;
+
+                    if (!isNewContact && !canReHit) continue;
+
+                    if (!entityManager.HasComponent<DamageRequest>(hitEntity))
                     {
-                        if (!entityManager.HasComponent<DamageRequest>(hitEntity))
+                        // --- CROSS-HAND DEDUPE ---
+                        if (claimedThisFrame != null && !claimedThisFrame.Add(hitEntity))
+                            continue;
+
+                        float3 handPos = HitDedectionTransform.transform.position;
+                        float3 positionDiff = entityPos - handPos;
+                        float3 hitDir;
+
+                        if (math.lengthsq(positionDiff) > 0.01f)
+                            hitDir = math.normalize(positionDiff);
+                        else
+                            hitDir = math.normalize(transform.forward);
+
+                        hitDir = math.normalize(hitDir + new float3(0, 0.2f, 0));
+
+                        entityManager.AddComponentData(hitEntity, new DamageRequest
                         {
-                            float3 handPos = handTransform.transform.position;
-                            float3 positionDiff = entityPos - handPos;
-                            float3 hitDir;
+                            Amount = SlapDamage,
+                            HitPosition = hit.Position,
+                            HitDirection = hitDir,
+                            Force = SlapForce,
+                            HitDirEnum = hitDirEnum
+                        });
 
-                            if (math.lengthsq(positionDiff) > 0.01f)
-                                hitDir = math.normalize(positionDiff);
-                            else
-                                hitDir = math.normalize(transform.forward);
+                        lastHitTime[hitEntity] = Time.time;
 
-                            hitDir = math.normalize(hitDir + new float3(0, 0.2f, 0));
+                        Debug.Log($"[Slap {slapSide}] Hit {hitDirEnum}! (Angle: {angle:F1}°)");
 
-                            entityManager.AddComponentData(hitEntity, new DamageRequest
-                            {
-                                Amount = SlapDamage,
-                                HitPosition = hit.Position,
-                                HitDirection = hitDir,
-                                Force = SlapForce,
-                                HitDirEnum = hitDirEnum
-                            });
+                        slapperController.Slap(slapSide);
 
-                            slapperController.Slap(slapSide);
+                        Debug.DrawLine(handPos, hit.Position, Color.green, 1f);
 
-                            Debug.DrawLine(handPos, hit.Position, Color.green, 1f);
+                        // --- PARTICLE EFFECT + SHAKE (shared rare roll) ---
+                        bool isRare = UnityEngine.Random.value < rareEffectChance;
+
+                        ParticleSystem chosenEffect = isRare ? slapEffectRare : slapEffectCommon;
+                        if (chosenEffect != null)
+                        {
+                            float s = UnityEngine.Random.Range(minEffectScale, maxEffectScale);
+                            chosenEffect.transform.position = hit.Position;
+                            chosenEffect.transform.localScale = Vector3.one * s;
+                            chosenEffect.Play();
+                        }
+
+                        // --- CAMERA SHAKE (dynamic strength + directional) ---
+                        if (cameraShake != null)
+                        {
+                            float strength = Mathf.Max(0.2f, SlapForce * 0.04f);
+                            if (isRare) strength *= 1.8f;
+                            strength *= Mathf.Max(0f, handShakeMultiplier);
+
+                            // Direction from the hand toward the target, flattened to XZ.
+                            Vector3 handPosV = HitDedectionTransform.position;
+                            Vector3 targetPosV = new Vector3(entityPos.x, entityPos.y, entityPos.z);
+                            Vector3 shakeDir = targetPosV - handPosV;
+                            shakeDir.y = 0f;
+
+                            cameraShake.PlayShakeScaled(strength, shakeDir);
                         }
                     }
                 }
+            }
+
+            if (entitiesInside.Count > 0)
+            {
+                var toRemove = new List<Entity>();
+                foreach (var e in entitiesInside)
+                    if (!currentFrameHits.Contains(e))
+                        toRemove.Add(e);
+                foreach (var e in toRemove)
+                    lastHitTime.Remove(e);
             }
 
             entitiesInside = currentFrameHits;

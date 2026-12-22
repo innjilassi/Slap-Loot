@@ -127,6 +127,15 @@ public partial class @SlapLootInputSystem: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Pause"",
+                    ""type"": ""Button"",
+                    ""id"": ""f19cc1ff-5dca-4665-bc58-9c8fb649d3ce"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
                 }
             ],
             ""bindings"": [
@@ -217,6 +226,17 @@ public partial class @SlapLootInputSystem: IInputActionCollection2, IDisposable
                     ""action"": ""VaccumHold"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""41c04bcd-57ab-426f-911d-11cde2944453"",
+                    ""path"": ""<Keyboard>/escape"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Pause"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
                 }
             ]
         }
@@ -229,6 +249,7 @@ public partial class @SlapLootInputSystem: IInputActionCollection2, IDisposable
         m_Slapper_SlapHold = m_Slapper.FindAction("SlapHold", throwIfNotFound: true);
         m_Slapper_Look = m_Slapper.FindAction("Look", throwIfNotFound: true);
         m_Slapper_VaccumHold = m_Slapper.FindAction("VaccumHold", throwIfNotFound: true);
+        m_Slapper_Pause = m_Slapper.FindAction("Pause", throwIfNotFound: true);
     }
 
     ~@SlapLootInputSystem()
@@ -313,6 +334,7 @@ public partial class @SlapLootInputSystem: IInputActionCollection2, IDisposable
     private readonly InputAction m_Slapper_SlapHold;
     private readonly InputAction m_Slapper_Look;
     private readonly InputAction m_Slapper_VaccumHold;
+    private readonly InputAction m_Slapper_Pause;
     /// <summary>
     /// Provides access to input actions defined in input action map "Slapper".
     /// </summary>
@@ -340,6 +362,10 @@ public partial class @SlapLootInputSystem: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "Slapper/VaccumHold".
         /// </summary>
         public InputAction @VaccumHold => m_Wrapper.m_Slapper_VaccumHold;
+        /// <summary>
+        /// Provides access to the underlying input action "Slapper/Pause".
+        /// </summary>
+        public InputAction @Pause => m_Wrapper.m_Slapper_Pause;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -378,6 +404,9 @@ public partial class @SlapLootInputSystem: IInputActionCollection2, IDisposable
             @VaccumHold.started += instance.OnVaccumHold;
             @VaccumHold.performed += instance.OnVaccumHold;
             @VaccumHold.canceled += instance.OnVaccumHold;
+            @Pause.started += instance.OnPause;
+            @Pause.performed += instance.OnPause;
+            @Pause.canceled += instance.OnPause;
         }
 
         /// <summary>
@@ -401,6 +430,9 @@ public partial class @SlapLootInputSystem: IInputActionCollection2, IDisposable
             @VaccumHold.started -= instance.OnVaccumHold;
             @VaccumHold.performed -= instance.OnVaccumHold;
             @VaccumHold.canceled -= instance.OnVaccumHold;
+            @Pause.started -= instance.OnPause;
+            @Pause.performed -= instance.OnPause;
+            @Pause.canceled -= instance.OnPause;
         }
 
         /// <summary>
@@ -469,5 +501,12 @@ public partial class @SlapLootInputSystem: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnVaccumHold(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "Pause" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnPause(InputAction.CallbackContext context);
     }
 }
